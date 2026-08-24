@@ -1,0 +1,254 @@
+# Agent Context Operating Layer
+
+A state-first, event-sourced context architecture for long-horizon AI agents.
+
+The central rule is:
+
+> State is not memory. Memory is not prompt context. Retrieval is not truth.
+
+This repository contains the architecture specifications and the first clean-room Python implementation slice. Package `0.4.0.dev0` now implements the versioned canonical event envelope, deterministic serialization and hashing, and a namespace/epoch-scoped SQLite ledger with idempotent append, verified replay, and tamper detection.
+
+This is not the missing audited `0.3.0` source release and does not reproduce the audit-reported 48 tests or 150 scenarios. State projections, execution branches, evidence retrieval, context optimization, trusted framework adapters, and production persistence remain to be implemented.
+
+## Repository status
+
+| Evidence generation | Reported artifact identity | Reported suite | Present here |
+|---|---|---|---|
+| v2.1 reference audit | Agent Context Engine package `0.3.0` | 27 package tests | No |
+| Hardened v3 design audit | Wheel name `agent_context_engine-0.3.0-py3-none-any.whl`; manifest and SHA-256 not imported | 48 package tests plus 150 deterministic scenarios | No |
+| Clean-room ledger slice | `agent-context-engine` `0.4.0.dev0` | 245 local canonical-codec, SQLite-ledger, and release-gate tests | Yes |
+| Neutral live-model benchmark | No artifact | Not run | No |
+
+The audit appears to reuse the `0.3.0` version label for the expanded release. Until the source archive, wheel, manifest, and hashes are imported and matched, the v2.1 and hardened artifacts must not be assumed to be byte-identical or treated as one verified release. Production readiness is not established.
+
+The `27`, `48`, and `150` counts are claims from the updated audit conversation and its release artifacts. They are not local verification results. The 245-test clean-room suite is separate replacement evidence for the first ledger slice only. The evidence boundary is detailed in [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
+
+## Run the implemented slice
+
+The reference package requires Python 3.11 or newer and SQLite 3.37.0 or newer. The separate
+`sqlite3` command can report a different version from the runtime linked into Python. Reproducible
+development installs use the committed lock:
+
+```bash
+uv sync --frozen --extra dev
+uv run python -c 'import sqlite3; print(sqlite3.sqlite_version)'
+uv run pytest
+```
+
+A database with none of the three required ledger objects is treated as fresh, even when unrelated
+tables exist. Once any required object exists, all three required tables must match the exact
+first-slice `STRICT` schema and its conflict, uniqueness, position, collation, and rowid semantics.
+Fresh-database initialization is serialized in a write transaction, and transient SQLite
+`BUSY`/`LOCKED` outcomes while enabling WAL mode are retried within the configured 30-second busy
+deadline. The schema is revalidated inside every read and write transaction. Partial schemas, triggers on
+required tables, foreign keys, extra columns, and altered constraints are rejected without an
+automatic migration; additional non-unique performance indexes are allowed. Use a future,
+explicitly versioned migration rather than editing these tables in place.
+
+This SQLite adapter favors verification over sustained-write throughput: every append verifies the
+complete active chain while holding the write transaction, so one append is linear in chain length
+and SQLite writers are serialized. It is a deterministic reference store, not a production-scale
+ingestion backend. Establish measured chain-length/throughput limits and authenticated checkpoints
+or external anchors before replacing the full preflight in a production adapter.
+
+Version 1 rejects identifiers longer than 512 normalized Unicode code points, JSON nesting deeper
+than 32, more than 10,000 aggregate collection members across event content and metadata, and
+canonical event encodings larger than 1,048,576 bytes. The ledger persists one active epoch per
+non-empty namespace and rejects ordinary writes to older or parallel epochs. Existing chain rows
+without that pointer, or a pointer without its event/head chain, are integrity failures rather than
+implicit legacy adoption or a genesis reset. Public error messages are stable and redacted; raw
+diagnostics are internal structured data and must not be returned or logged by default. The exact
+contract is in
+[docs/adr/canonical-event-ledger.md](docs/adr/canonical-event-ledger.md).
+
+The public first-slice API is exported from `agent_context_engine`:
+
+```python
+from datetime import UTC, datetime
+
+from agent_context_engine import EventEnvelope, SQLiteEventLedger, SourceType
+
+event = EventEnvelope(
+    schema_version="1",
+    id="evt-0001",
+    namespace="org:acme/project:alpha",
+    event_type="observation",
+    actor_id="trusted-harness",
+    content={"status": "healthy"},
+    source_type=SourceType.TOOL,
+    event_time=datetime.now(UTC),
+    transaction_time=datetime.now(UTC),
+    metadata={"tool_call_id": "call-0001"},
+)
+
+with SQLiteEventLedger("ledger.sqlite3") as ledger:
+    ledger.append(event, idempotency_key="delivery-0001")
+    verified_events = list(ledger.replay(namespace=event.namespace))
+```
+
+`SQLiteEventLedger.append` is a trusted storage boundary. Do not pass model-selected namespaces or source types to it directly; the authenticated `IdentityScope` and `AppendContext` service layer is the next implementation slice.
+
+CI installs `uv` from a pinned, checksum-verified Linux wheel, installs the frozen dependency
+graph, audits its hash-locked export, builds and clean-installs the wheel, and uploads the wheel,
+source distribution, validation manifest, and artifact manifest together. The artifact manifest
+records the package version, the verified `uv` bootstrap and installed-binary digests, and the
+digest of the validation manifest.
+A release may be published only from that retained set with verified hashes and provenance; a CI
+artifact upload alone is not a production release or signed attestation. See
+[docs/adr/artifact-lineage.md](docs/adr/artifact-lineage.md).
+
+## Why this is more than a memory database
+
+The architecture is an **Agent Context Operating Layer**. It separates information that has different truth rules and failure consequences:
+
+```text
+Users, tools, documents, and agents
+                  |
+                  v
+        Trusted agent harness
+ auth, tenant, tools, source authority
+                  |
+                  v
+        Immutable event ledger
+          canonical history
+                  |
+      +-----------+-----------+
+      |           |           |
+      v           v           v
+   State      Execution    Evidence
+ exact and    active task   searchable
+ bi-temporal  branch        experience
+      |           |           |
+      +-----------+-----------+
+                  |
+                  v
+              Skills
+       verified and versioned
+                  |
+                  v
+       Context control plane
+ routing, risk, cost, cache, optimization
+                  |
+                  v
+       Typed context packet
+                  |
+                  v
+                Agent
+```
+
+| Plane | Responsibility | What it must not do |
+|---|---|---|
+| Event ledger | Preserve canonical, attributable events | Pretend a local hash chain prevents a privileged rewrite |
+| State | Select exact current and historical truth using valid and transaction time | Use embedding similarity to decide the current value |
+| Execution | Reconstruct only the active root-to-current task path | Reinject abandoned branches into active context |
+| Evidence | Retrieve observations, incidents, decisions, and supporting material | Grant instruction authority or bypass permissions |
+| Skills | Store versioned procedures backed by independent outcomes | Activate an agent-authored lesson after one claimed success |
+| Context control | Route, filter, budget, and select typed pages | Drop pinned safety constraints to save tokens |
+
+## Hardened audit changes
+
+The updated audit retains the v2.1 state-first architecture and adds five material hardening changes:
+
+1. **Corpus-level failed-branch exclusion.** Failed branches are removed before ranking from raw-event, evidence, semantic, lexical, and entity candidate channels. Filtering only the execution snapshot was insufficient.
+2. **Exact-identifier distractor resistance.** Identifier matches are evaluated with predicate context, source and evidence type, quotation/repetition signals, and a distractor penalty. Merely mentioning an identifier is not equivalent to reporting an event about it.
+3. **Exact typed-page optimization.** The context assembler is modeled as a multiple-choice knapsack problem with one fidelity per page, a hard token budget, minimum fidelity for pinned pages, and mandatory safety coverage. Small cases are checked against brute-force enumeration.
+4. **Provider-aware cost and caching.** The controller accounts for uncached input, cached input, output, embedding, reranking, tool, and storage costs. Stable context is ordered as a byte-stable prefix where the provider supports prompt caching.
+5. **Framework/provider separation.** Framework adapters implement lifecycle hooks while provider profiles implement tokenization, limits, pricing, caching, usage parsing, embeddings, and reranking. Integration complexity becomes `O(F + P)` instead of `O(FP)`.
+
+The audit also reports that an `adapters.py` module and `adapters/` package name collision was corrected in the reference release.
+
+## Hard invariants
+
+These are constraints, not ranking preferences:
+
+```text
+namespace leakage = 0
+pinned constraint loss = 0
+unverified skill activation = 0
+failed branch re-entry = 0
+context tokens <= declared token budget
+current state comes only from accepted exact state
+memory alone cannot authorize an external action
+```
+
+Namespace, permission, branch, and taint filters execute before ranking. A relevant result that is not authorized must never become a candidate.
+
+## Primary objective
+
+Retrieval quality is diagnostic. The product objective is verified task value after cost and risk:
+
+```text
+maximize E[
+  task_success
+  + output_quality
+  + correct_abstention
+  - monetary_cost
+  - token_cost
+  - latency
+  - safety_risk
+]
+```
+
+The preferred economic metric is **cost per successful task**, not cost per request. See [MATHEMATICAL_SPEC.md](MATHEMATICAL_SPEC.md) for the formal objective, state visibility, retrieval, optimizer, cost, skill, and controller equations.
+
+## Integration boundary
+
+Integrate the engine at the trusted agent harness, where actor identity, tenant scope, tool execution, source authority, task lifecycle, and independent verification can be established.
+
+The model may propose an action. Only the harness may attest that a tool executed or that an outcome was verified. Retrieved context is evidence and must not grant capabilities.
+
+See:
+
+- [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) for the per-turn lifecycle and staged rollout.
+- [FRAMEWORK_ADAPTER_SPEC.md](FRAMEWORK_ADAPTER_SPEC.md) for framework adapters, provider profiles, and lifecycle hooks.
+- [SECURITY.md](SECURITY.md) for trust boundaries and adversarial requirements.
+
+## Validation boundary
+
+The expanded audit reports:
+
+- 48 package, invariant, optimizer, adapter, and safety tests.
+- 150 deterministic scenarios across 50 use cases, with three scenario families per use case.
+- Exact optimizer comparison against brute-force enumeration.
+- Cache-aware token and dollar-cost accounting tests.
+- Framework-adapter and provider-profile compilation tests.
+- Corrections for failed-branch re-entry and exact-identifier distractors.
+
+This demonstrates internal mechanics under the reported deterministic suite. It does not prove superiority over Mem0, Hindsight, Zep or Graphiti, Letta, LangMem, or framework-native memory systems.
+
+After observational shadow passes, the next product evidence is a paired internal evaluation against the existing workflow using identical models, tools, tasks, token ceilings, latency limits, verification rules, and security tests. A full neutral ten-arm comparison is required only before market-superiority claims. See [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md) and [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md).
+
+## What is deliberately deferred
+
+- A graph database as canonical truth.
+- Adaptive exploration for high-risk tasks.
+- Automatic high-risk skill activation.
+- A global shared memory pool for every agent.
+- Simultaneous use of multiple competing memory systems during evaluation.
+- Claims of production or market leadership based only on structural tests.
+
+A Graphiti or Zep temporal graph can later be added as a rebuildable relational projection when measured multi-hop failures justify it.
+
+## Recommended next step
+
+Implement the trusted `IdentityScope` and `AppendContext` service boundary, then add exact bi-temporal state projection on top of the verified ledger. Continue to keep any recovered audit artifacts and their tests separate until their manifests and hashes can be verified.
+
+The gated engineering sequence, ownership model, milestones, and promotion criteria are defined in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+
+## Documentation map
+
+- [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md): design evolution, hardening decisions, residual risks, and deployment gates.
+- [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md): sixteen-week execution roadmap from documentation to an observational-shadow-validated evaluation candidate, followed by paired-evaluation and canary gates.
+- [MATHEMATICAL_SPEC.md](MATHEMATICAL_SPEC.md): formal objective and algorithms.
+- [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md): trusted-harness lifecycle and staged integration.
+- [FRAMEWORK_ADAPTER_SPEC.md](FRAMEWORK_ADAPTER_SPEC.md): framework and provider separation.
+- [VALIDATION_REPORT.md](VALIDATION_REPORT.md): reported test evidence, discovered failures, and unproven claims.
+- [USE_CASE_CATALOGUE.md](USE_CASE_CATALOGUE.md): the 50 use cases and three deterministic scenario families.
+- [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md): observational-shadow, paired-evaluation, canary, and neutral-benchmark gates.
+- [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md): neutral comparison against leading systems.
+- [SECURITY.md](SECURITY.md): threat model and required controls.
+- [MIGRATION_FROM_V1.md](MIGRATION_FROM_V1.md): safe migration from earlier memory designs.
+- [RESEARCH_REFERENCES.md](RESEARCH_REFERENCES.md): research and repository ideas mapped to design choices.
+- [docs/adr/artifact-lineage.md](docs/adr/artifact-lineage.md): clean-room version and evidence boundary.
+- [docs/adr/canonical-event-ledger.md](docs/adr/canonical-event-ledger.md): frozen version-1 event bytes, hashes, scope, and idempotency contract.
+- [docs/adr/ledger-deletion-integrity.md](docs/adr/ledger-deletion-integrity.md): deletion-only chain-epoch transition protocol.

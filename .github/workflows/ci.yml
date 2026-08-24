@@ -1,0 +1,254 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.12.5"
+  UV_WHEEL_FILENAME: "uv-0.12.5-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+  UV_WHEEL_SHA256: "3e195ccf1ed60c8bb24a6447ce306441a4181d54b602407e09bc56e963911c15"
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Check out repository
+        # Official actions/checkout refs/tags/v5 resolved to this commit on 2026-08-24.
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Set up Python ${{ matrix.python-version }}
+        # Official actions/setup-python refs/tags/v6 resolved to this commit on 2026-08-24.
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install checksum-verified uv
+        shell: bash
+        run: |
+          uv_bootstrap_dir="${RUNNER_TEMP}/agent-context-engine-uv-bootstrap"
+          mkdir -p "$uv_bootstrap_dir"
+          python -m pip download \
+            --disable-pip-version-check \
+            --no-deps \
+            --only-binary=:all: \
+            --platform manylinux2014_x86_64 \
+            --python-version "${{ matrix.python-version }}" \
+            --dest "$uv_bootstrap_dir" \
+            "uv==${UV_VERSION}"
+          uv_wheel="$uv_bootstrap_dir/$UV_WHEEL_FILENAME"
+          if [[ ! -f "$uv_wheel" ]]; then
+            echo "::error::Pinned uv wheel was not downloaded"
+            exit 1
+          fi
+          actual_sha256=$(sha256sum "$uv_wheel" | cut -d ' ' -f 1)
+          if [[ "$actual_sha256" != "$UV_WHEEL_SHA256" ]]; then
+            echo "::error::Pinned uv wheel checksum mismatch"
+            exit 1
+          fi
+          [[ "$actual_sha256" == "$UV_WHEEL_SHA256" ]]
+          python -m pip install --no-index --no-deps "$uv_wheel"
+          uv_binary=$(command -v uv)
+          uv_binary_sha256=$(sha256sum "$uv_binary" | cut -d ' ' -f 1)
+          echo "UV_BOOTSTRAP_WHEEL_SHA256=$actual_sha256" >> "$GITHUB_ENV"
+          echo "UV_BINARY_SHA256=$uv_binary_sha256" >> "$GITHUB_ENV"
+
+      - name: Install frozen development environment
+        run: |
+          uv sync --frozen --extra dev --python "${{ matrix.python-version }}"
+
+      - name: Lint
+        run: |
+          .venv/bin/ruff check .
+          .venv/bin/ruff format --check .
+
+      - name: Type check
+        run: .venv/bin/mypy
+
+      - name: Security scan
+        run: .venv/bin/bandit --configfile pyproject.toml --recursive src
+
+      - name: Audit frozen dependencies
+        shell: bash
+        run: |
+          locked_requirements="${RUNNER_TEMP}/agent-context-engine-locked-requirements.txt"
+          uv export \
+            --quiet \
+            --frozen \
+            --extra dev \
+            --no-emit-project \
+            --output-file "$locked_requirements" \
+            > /dev/null
+          .venv/bin/pip-audit \
+            --strict \
+            --require-hashes \
+            --requirement "$locked_requirements"
+
+      - name: Test with coverage
+        run: .venv/bin/pytest
+
+      - name: Enforce critical-ledger coverage
+        shell: bash
+        run: |
+          critical_files=(
+            "src/agent_context_engine/codec/events.py"
+            "src/agent_context_engine/domain/events.py"
+            "src/agent_context_engine/store/sqlite_ledger.py"
+          )
+          for critical_file in "${critical_files[@]}"; do
+            if [[ ! -f "$critical_file" ]]; then
+              echo "::error file=$critical_file::Critical coverage manifest entry is missing"
+              exit 1
+            fi
+          done
+          include_csv=$(IFS=,; echo "${critical_files[*]}")
+          .venv/bin/coverage report --include="$include_csv" --fail-under=100
+
+      - name: Build source and wheel distributions
+        run: .venv/bin/python -m build --no-isolation
+
+      - name: Install wheel in a clean environment
+        shell: bash
+        run: |
+          wheel_environment="${RUNNER_TEMP}/agent-context-engine-wheel-${{ matrix.python-version }}"
+          python -m venv "$wheel_environment"
+          uv pip install --python "$wheel_environment/bin/python" dist/*.whl
+          (
+            cd "$RUNNER_TEMP"
+            "$wheel_environment/bin/python" - <<'PY'
+          from importlib.metadata import version
+
+          import agent_context_engine
+
+          installed_version = version("agent-context-engine")
+          assert agent_context_engine.__version__ == installed_version
+          PY
+          )
+
+      - name: Record artifact hashes and provenance
+        env:
+          MATRIX_PYTHON: ${{ matrix.python-version }}
+        run: |
+          .venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import hashlib
+          import json
+          import os
+          import platform
+          import tomllib
+          from pathlib import Path
+
+
+          def sha256(path: Path) -> str:
+              digest = hashlib.sha256()
+              with path.open("rb") as artifact:
+                  for chunk in iter(lambda: artifact.read(1024 * 1024), b""):
+                      digest.update(chunk)
+              return digest.hexdigest()
+
+
+          distribution_paths = sorted(
+              path for path in Path("dist").iterdir() if path.suffix in {".whl", ".gz"}
+          )
+          if not distribution_paths:
+              raise SystemExit("build produced no distribution artifacts")
+
+          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+          package_name = project["name"]
+          package_version = project["version"]
+          validation_manifest = {
+              "schema_version": "1",
+              "package_name": package_name,
+              "package_version": package_version,
+              "source_commit": os.environ["GITHUB_SHA"],
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "workflow_run_id": os.environ["GITHUB_RUN_ID"],
+              "python_requested": os.environ["MATRIX_PYTHON"],
+              "python_runtime": platform.python_version(),
+              "passed_gates": [
+                  "frozen_sync",
+                  "lint",
+                  "format",
+                  "strict_mypy",
+                  "bandit",
+                  "hash_locked_dependency_audit",
+                  "pytest",
+                  "critical_coverage",
+                  "distribution_build",
+                  "clean_wheel_install",
+              ],
+          }
+          validation_manifest_path = Path("dist/validation-manifest.json")
+          validation_manifest_path.write_text(
+              json.dumps(validation_manifest, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+
+          artifact_manifest = {
+              "schema_version": "1",
+              "package_name": package_name,
+              "package_version": package_version,
+              "source_commit": os.environ["GITHUB_SHA"],
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "workflow_run_id": os.environ["GITHUB_RUN_ID"],
+              "git_ref": os.environ["GITHUB_REF"],
+              "python_requested": os.environ["MATRIX_PYTHON"],
+              "python_runtime": platform.python_version(),
+              "uv_version": os.environ["UV_VERSION"],
+              "uv_bootstrap": {
+                  "bootstrap_wheel_filename": os.environ["UV_WHEEL_FILENAME"],
+                  "bootstrap_wheel_sha256": os.environ["UV_BOOTSTRAP_WHEEL_SHA256"],
+                  "installed_binary_sha256": os.environ["UV_BINARY_SHA256"],
+              },
+              "build_command": ".venv/bin/python -m build --no-isolation",
+              "dependency_audit": "pip-audit --strict --require-hashes",
+              "pyproject_sha256": sha256(Path("pyproject.toml")),
+              "lock_sha256": sha256(Path("uv.lock")),
+              "validation_manifest": {
+                  "filename": validation_manifest_path.name,
+                  "sha256": sha256(validation_manifest_path),
+              },
+              "artifacts": [
+                  {
+                      "filename": path.name,
+                      "sha256": sha256(path),
+                      "size_bytes": path.stat().st_size,
+                  }
+                  for path in distribution_paths
+              ],
+          }
+          manifest_path = Path("dist/artifact-manifest.json")
+          manifest_path.write_text(
+              json.dumps(artifact_manifest, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          print(manifest_path.read_text(encoding="utf-8"))
+          PY
+
+      - name: Upload distributions and manifest
+        # Official actions/upload-artifact refs/tags/v7 resolved to this commit on 2026-08-24.
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: agent-context-engine-${{ matrix.python-version }}-${{ github.sha }}
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/artifact-manifest.json
+            dist/validation-manifest.json
+          if-no-files-found: error
+          retention-days: 30
