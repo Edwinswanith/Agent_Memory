@@ -134,3 +134,27 @@ class LedgerIntegrityError(LedgerError):
         self.location = location
         self.detail = detail
         super().__init__("ledger integrity verification failed")
+
+
+class MemoryEngineError(AgentContextError):
+    """Base class for projected memory failures."""
+
+    code: ClassVar[str] = "MEMORY_ERROR"
+
+
+class MemoryNotFoundError(MemoryEngineError, LookupError):
+    """Raised when no active projected memory exists in the exact scope."""
+
+    code: ClassVar[str] = "MEMORY_NOT_FOUND"
+
+    def __init__(self) -> None:
+        super().__init__("the requested memory was not found")
+
+
+class ProjectionError(MemoryEngineError):
+    """Raised when a derived projection cannot preserve ledger ordering."""
+
+    code: ClassVar[str] = "PROJECTION_ERROR"
+
+    def __init__(self) -> None:
+        super().__init__("the memory projection is unavailable or inconsistent")

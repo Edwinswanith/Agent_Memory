@@ -112,6 +112,35 @@ def test_append_rejects_earlier_event_corruption_and_writes_nothing(
     assert _snapshot(database) == corrupted_snapshot
 
 
+def test_same_connection_reuses_only_its_previously_verified_head(
+    tmp_path: Path,
+    ledger_factory: Callable[..., SQLiteEventLedger],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ledger = ledger_factory(tmp_path / "ledger.sqlite3")
+    full_verifications = 0
+    original = ledger._verified_events
+
+    def counted_verification(
+        connection: sqlite3.Connection,
+        namespace: str,
+    ) -> tuple[object, ...]:
+        nonlocal full_verifications
+        full_verifications += 1
+        return original(connection, namespace)
+
+    monkeypatch.setattr(ledger, "_verified_events", counted_verification)
+
+    for index in range(20):
+        ledger.append(
+            make_event(f"evt-{index:04d}"),
+            idempotency_key=f"delivery-{index:04d}",
+        )
+
+    assert full_verifications == 1
+    assert ledger.verify(namespace=NAMESPACE) is True
+
+
 def _seed_two_event_chain(
     database: Path,
     ledger_factory: Callable[..., SQLiteEventLedger],

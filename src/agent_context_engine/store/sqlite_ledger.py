@@ -8,6 +8,7 @@ import time
 import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from threading import RLock
@@ -121,6 +122,15 @@ _EXPECTED_COMPACT_TABLE_SQL = {
 }
 
 
+@dataclass(frozen=True, slots=True)
+class _TrustedHead:
+    """A head fully verified by this connection at one external data version."""
+
+    position: int
+    event_hash: str
+    data_version: int
+
+
 class SQLiteEventLedger:
     """A deterministic SQLite ledger for trusted-boundary append operations.
 
@@ -151,6 +161,7 @@ class SQLiteEventLedger:
             )
             connection.row_factory = sqlite3.Row
             self._connection = connection
+            self._trusted_heads: dict[str, _TrustedHead] = {}
             self._closed = False
             self._configure()
             self._create_schema()
@@ -177,81 +188,92 @@ class SQLiteEventLedger:
         key = _required_identifier(idempotency_key, field="idempotency_key")
         canonical_bytes = canonical_serialize(event)
 
+        next_trusted_head: _TrustedHead
         with self._write_transaction() as connection:
-            verified_events = self._verified_events(connection, event.namespace)
+            verified_head, data_version = self._append_head(connection, event.namespace)
             self._require_active_epoch(connection, event.namespace, establish=True)
             existing = connection.execute(
                 f"{_EVENT_SELECT} WHERE namespace = ? AND idempotency_key = ?",
                 (event.namespace, key),
             ).fetchone()
             if existing is not None:
-                stored_existing = next(
-                    candidate
-                    for candidate in verified_events
-                    if candidate.position == int(existing["position"])
-                )
+                stored_existing = self._stored_event_from_row(existing, event.namespace)
                 if canonical_serialize(stored_existing) != canonical_bytes:
                     raise IdempotencyConflictError(event.namespace, key)
-                return stored_existing
+                if verified_head is None:
+                    raise LedgerIntegrityError(
+                        IntegrityReason.HEAD_MISMATCH,
+                        IntegrityLocation(namespace=event.namespace, epoch_id=self._epoch_id),
+                        "idempotent event exists without a verified chain head",
+                    )
+                result = stored_existing
+                next_trusted_head = _TrustedHead(
+                    verified_head.position,
+                    verified_head.event_hash,
+                    data_version,
+                )
+            else:
+                position = 1 if verified_head is None else verified_head.position + 1
+                previous_hash = GENESIS_HASH if verified_head is None else verified_head.event_hash
+                event_hash = compute_event_hash(event, previous_hash)
 
-            verified_head = verified_events[-1] if verified_events else None
-            position = 1 if verified_head is None else verified_head.position + 1
-            previous_hash = GENESIS_HASH if verified_head is None else verified_head.event_hash
-            event_hash = compute_event_hash(event, previous_hash)
-
-            try:
-                insert_result = connection.execute(
-                    """
-                    INSERT INTO ledger_events (
-                        namespace, epoch_id, position, event_id, idempotency_key,
-                        canonical_bytes, previous_hash, event_hash
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
+                try:
+                    insert_result = connection.execute(
+                        """
+                        INSERT INTO ledger_events (
+                            namespace, epoch_id, position, event_id, idempotency_key,
+                            canonical_bytes, previous_hash, event_hash
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            event.namespace,
+                            self._epoch_id,
+                            position,
+                            event.id,
+                            key,
+                            canonical_bytes,
+                            previous_hash,
+                            event_hash,
+                        ),
+                    )
+                except sqlite3.IntegrityError:
+                    raise DuplicateEventError(
                         event.namespace,
                         self._epoch_id,
-                        position,
                         event.id,
-                        key,
-                        canonical_bytes,
-                        previous_hash,
-                        event_hash,
-                    ),
+                    ) from None
+                if insert_result.rowcount != 1:
+                    raise LedgerIntegrityError(
+                        IntegrityReason.WRITE_MISMATCH,
+                        IntegrityLocation(
+                            namespace=event.namespace,
+                            epoch_id=self._epoch_id,
+                            position=position,
+                            event_id=event.id,
+                        ),
+                        "event insert did not write exactly one row",
+                    )
+                connection.execute(
+                    """
+                    INSERT INTO ledger_heads (namespace, epoch_id, position, event_hash)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(namespace, epoch_id) DO UPDATE SET
+                        position = excluded.position,
+                        event_hash = excluded.event_hash
+                    """,
+                    (event.namespace, self._epoch_id, position, event_hash),
                 )
-            except sqlite3.IntegrityError:
-                raise DuplicateEventError(
-                    event.namespace,
-                    self._epoch_id,
-                    event.id,
-                ) from None
-            if insert_result.rowcount != 1:
-                raise LedgerIntegrityError(
-                    IntegrityReason.WRITE_MISMATCH,
-                    IntegrityLocation(
-                        namespace=event.namespace,
-                        epoch_id=self._epoch_id,
-                        position=position,
-                        event_id=event.id,
-                    ),
-                    "event insert did not write exactly one row",
+                result = StoredEvent(
+                    **_event_fields(event),
+                    epoch_id=self._epoch_id,
+                    position=position,
+                    previous_hash=previous_hash,
+                    event_hash=event_hash,
                 )
-            connection.execute(
-                """
-                INSERT INTO ledger_heads (namespace, epoch_id, position, event_hash)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(namespace, epoch_id) DO UPDATE SET
-                    position = excluded.position,
-                    event_hash = excluded.event_hash
-                """,
-                (event.namespace, self._epoch_id, position, event_hash),
-            )
-            return StoredEvent(
-                **_event_fields(event),
-                epoch_id=self._epoch_id,
-                position=position,
-                previous_hash=previous_hash,
-                event_hash=event_hash,
-            )
+                next_trusted_head = _TrustedHead(position, event_hash, data_version)
+
+        self._trusted_heads[event.namespace] = next_trusted_head
+        return result
 
     def get(self, *, namespace: str, event_id: str) -> StoredEvent:
         """Load an event only from the exact namespace and configured epoch."""
@@ -287,6 +309,7 @@ class SQLiteEventLedger:
         with self._lock:
             if not self._closed:
                 self._connection.close()
+                self._trusted_heads.clear()
                 self._closed = True
 
     def __enter__(self) -> SQLiteEventLedger:
@@ -563,6 +586,77 @@ class SQLiteEventLedger:
         if active_epoch != self._epoch_id:
             raise EpochConflictError(namespace, active_epoch, self._epoch_id)
         return True
+
+    def _append_head(
+        self,
+        connection: sqlite3.Connection,
+        namespace: str,
+    ) -> tuple[StoredEvent | _TrustedHead | None, int]:
+        """Use a same-process verified head unless another connection committed."""
+
+        data_version = int(connection.execute("PRAGMA data_version").fetchone()[0])
+        trusted = self._trusted_heads.get(namespace)
+        if trusted is not None and trusted.data_version == data_version:
+            self._require_active_epoch(connection, namespace, establish=False)
+            row = connection.execute(
+                """
+                SELECT position, event_hash
+                FROM ledger_heads
+                WHERE namespace = ? AND epoch_id = ?
+                """,
+                (namespace, self._epoch_id),
+            ).fetchone()
+            if (
+                row is not None
+                and int(row["position"]) == trusted.position
+                and str(row["event_hash"]) == trusted.event_hash
+            ):
+                return trusted, data_version
+
+        verified_events = self._verified_events(connection, namespace)
+        return (verified_events[-1] if verified_events else None), data_version
+
+    def _stored_event_from_row(self, row: sqlite3.Row, namespace: str) -> StoredEvent:
+        """Verify one unchanged-row lookup beneath an already trusted chain head."""
+
+        location = IntegrityLocation(
+            namespace=namespace,
+            epoch_id=self._epoch_id,
+            position=int(row["position"]),
+            event_id=str(row["event_id"]),
+        )
+        event = self._event_from_canonical(bytes(row["canonical_bytes"]), location)
+        if event.id != row["event_id"]:
+            raise LedgerIntegrityError(
+                IntegrityReason.EVENT_ID_MISMATCH,
+                location,
+                "indexed event ID differs from canonical event bytes",
+            )
+        if (
+            event.namespace != namespace
+            or row["namespace"] != namespace
+            or row["epoch_id"] != self._epoch_id
+        ):
+            raise LedgerIntegrityError(
+                IntegrityReason.SCOPE_MISMATCH,
+                location,
+                "stored event does not match the requested chain scope",
+            )
+        previous_hash = str(row["previous_hash"])
+        expected_hash = compute_event_hash(event, previous_hash)
+        if row["event_hash"] != expected_hash:
+            raise LedgerIntegrityError(
+                IntegrityReason.HASH_MISMATCH,
+                location,
+                "stored event hash differs from the recomputed hash",
+            )
+        return StoredEvent(
+            **_event_fields(event),
+            epoch_id=self._epoch_id,
+            position=int(row["position"]),
+            previous_hash=previous_hash,
+            event_hash=expected_hash,
+        )
 
     def _verified_events(
         self,

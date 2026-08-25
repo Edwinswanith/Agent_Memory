@@ -1,0 +1,45 @@
+{
+  "date": "2026-08-25",
+  "model": "gemini-3.5-flash-lite",
+  "repetitions_per_arm": 3,
+  "questions_per_run": 8,
+  "distractors": 200,
+  "arms": {
+    "no_memory": {
+      "accuracy": 0.25,
+      "exact_matches": 6,
+      "trials": 24,
+      "average_prompt_tokens": 199,
+      "average_output_tokens": 188,
+      "median_latency_seconds": 1.436,
+      "total_tokens": 1161
+    },
+    "full_verified_replay": {
+      "accuracy": 1.0,
+      "exact_matches": 24,
+      "trials": 24,
+      "average_prompt_tokens": 48697,
+      "average_output_tokens": 210,
+      "median_latency_seconds": 1.864,
+      "total_tokens": 146721
+    },
+    "scoped_lexical_retrieval": {
+      "accuracy": 1.0,
+      "exact_matches": 24,
+      "trials": 24,
+      "average_prompt_tokens": 1991,
+      "average_output_tokens": 210,
+      "median_latency_seconds": 1.49,
+      "total_tokens": 6603,
+      "retrieved_records": 8
+    }
+  },
+  "derived": {
+    "retrieval_prompt_token_reduction_vs_full_replay": 0.9591,
+    "retrieval_total_token_reduction_vs_full_replay": 0.955,
+    "retrieval_latency_reduction_vs_full_replay": 0.2006,
+    "retrieval_accuracy_change_vs_full_replay": 0.0,
+    "retrieval_accuracy_gain_vs_no_memory_percentage_points": 75.0
+  },
+  "caveat": "Synthetic exact-fact evaluation with three repeated batched calls per arm; model behavior and latency can drift."
+}

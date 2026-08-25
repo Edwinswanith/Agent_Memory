@@ -1,0 +1,35 @@
+{
+  "date": "2026-08-25",
+  "workload": {
+    "corpus_size": 200,
+    "distractors": 188,
+    "queries": 12,
+    "search_repetitions_per_query": 5,
+    "fresh_process_runs": 5
+  },
+  "aggregate": {
+    "top1_recall": 1.0,
+    "top5_recall": 1.0,
+    "namespace_leaks": 0,
+    "correction_passes": 5,
+    "tamper_detection_passes": 5,
+    "write_median_of_medians_ms": 0.503,
+    "write_median_range_ms": [0.489, 0.51],
+    "write_p95_median_ms": 0.992,
+    "search_median_of_medians_ms": 0.443,
+    "search_median_range_ms": [0.438, 0.449],
+    "search_p95_median_ms": 0.467,
+    "verified_history_median_of_medians_ms": 9.033,
+    "verified_history_p95_median_ms": 9.547,
+    "append_growth_median_last20_over_first20": 0.62,
+    "append_growth_range": [0.56, 0.74]
+  },
+  "runs": [
+    {"write_median_ms": 0.503, "write_p95_ms": 0.758, "search_median_ms": 0.443, "search_p95_ms": 0.471, "verified_history_median_ms": 9.027, "append_growth": 0.74},
+    {"write_median_ms": 0.499, "write_p95_ms": 0.992, "search_median_ms": 0.446, "search_p95_ms": 0.511, "verified_history_median_ms": 9.123, "append_growth": 0.61},
+    {"write_median_ms": 0.489, "write_p95_ms": 1.073, "search_median_ms": 0.449, "search_p95_ms": 0.467, "verified_history_median_ms": 9.033, "append_growth": 0.69},
+    {"write_median_ms": 0.51, "write_p95_ms": 0.907, "search_median_ms": 0.438, "search_p95_ms": 0.457, "verified_history_median_ms": 8.943, "append_growth": 0.62},
+    {"write_median_ms": 0.505, "write_p95_ms": 1.059, "search_median_ms": 0.44, "search_p95_ms": 0.466, "verified_history_median_ms": 9.236, "append_growth": 0.56}
+  ],
+  "caveat": "Synthetic lexical primitive benchmark on one Apple M1 machine; not LoCoMo or LongMemEval."
+}

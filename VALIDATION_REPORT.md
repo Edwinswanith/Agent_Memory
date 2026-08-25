@@ -1,7 +1,7 @@
 # Validation Report
 
 Date: 2026-08-22
-Last updated: 2026-08-24
+Last updated: 2026-08-25
 Earlier reference package version: `0.3.0`
 Design audit generation: hardened v3
 
@@ -9,11 +9,17 @@ Design audit generation: hardened v3
 
 The updated implementation audit reports 48 passing package, invariant, optimizer, adapter, and safety tests. It separately reports 150 passing deterministic evaluation scenarios. The 150 scenarios are not included in the 48-test count, and the earlier 27-test v2.1 result is a subset of the current 48-test suite rather than an additional result.
 
-This checkout now contains a separate clean-room package, `agent-context-engine` `0.4.0.dev0`. Its first slice implements canonical event validation, deterministic bytes and hashes, and a SQLite event ledger. The audit-reported implementation and fixtures are still absent, so the reported 48-test and 150-scenario results cannot be rerun and remain external claims.
+This checkout now contains a separate clean-room package, `agent-context-engine` `0.4.0.dev0`.
+Its implemented slice includes canonical events, a SQLite ledger, trusted append context,
+deterministic current-memory projection, lexical retrieval, provenance, and bounded context. The
+audit-reported implementation and fixtures are still absent, so the reported 48-test and
+150-scenario results cannot be rerun and remain external claims.
 
 The reported results are evidence that the design has broader regression coverage and that the two latest audit failures have corrections. They are not evidence that memory will improve every agent workload. That claim still requires end-to-end benchmarking with the actual agents, models, tools, data, provider caching behavior, and dollar costs.
 
-The clean-room 245-test ledger and release-gate suite is replacement evidence for a much smaller implemented surface. It must not be added to, compared numerically with, or described as reproducing the missing audit suite.
+The clean-room 263-passing-test ledger, projection, retrieval, and release-gate suite is replacement
+evidence for a smaller implemented surface. It must not be added to, compared numerically with, or
+described as reproducing the missing audit suite.
 
 The clean-room baseline now declares Python 3.11+ and SQLite 3.37.0+ and configures frozen dependency
 installation, a hash-locked dependency vulnerability audit, clean wheel installation, and upload of
@@ -223,12 +229,15 @@ Neither historical command nor result can be reproduced from this checkout.
 - Package version `0.4.0.dev0` installs as a Python 3.11+ source-layout package.
 - The canonical event envelope rejects unresolved fields, unsafe JSON values, ambiguous Unicode keys, naive timestamps, unsupported schema versions, and mutable caller aliases.
 - Golden canonical bytes, platform-independent early-year timestamps, per-namespace/per-epoch hash chains, namespace-scoped idempotency, deterministic replay, cross-namespace lookup denial, rollback and interruption cleanup, concurrent cold-start lock retry, transactional schema initialization, concurrent append, persisted tampering, active-pointer deletion/empty-chain rejection, and fail-closed existing-schema validation are covered locally.
+- Trusted identity/append context, verified-head invalidation after external commits, deterministic
+  correction and logical forgetting, retry convergence, projection rebuild, scoped FTS5 candidate
+  generation, BM25-style ranking, adversarial query quoting, provenance, and bounded untrusted
+  context are covered locally.
 - A separate local cold-start stress probe completed 100 rounds of eight simultaneous constructors
   against a fresh database without a failure after the bounded lock retry was added.
-- The clean-room suite contains 245 tests with 100% line and branch coverage for the current
-  package. On Python 3.11 and 3.12, 244 pass and the Python 3.13-only SQLite destructor-leak canary
-  is skipped; on Python 3.13, all 245 pass and the canary confirms that an unclosed connection
-  fails the nested pytest run.
+- The clean-room suite currently has 263 passing tests, one documented Python-version-specific
+  SQLite destructor-leak skip, and 92.68% measured coverage on Python 3.11. Python 3.12/3.13
+  execution remains a CI verification gate for this expanded slice.
 - On 2026-08-24, the frozen hash-locked development export passed `pip-audit 2.10.1` with no known
   vulnerabilities after the build-backend pins were updated to `setuptools 83.0.0` and
   `wheel 0.46.2`. This is a time-bound local database result, not a permanent vulnerability
@@ -239,7 +248,10 @@ Neither historical command nor result can be reproduced from this checkout.
   both that verified digest and the installed executable digest are recorded in the artifact
   manifest.
 - Ruff lint and formatting, strict mypy, Bandit, source/wheel build, and clean-wheel installation are local release gates.
-- These results cover only the clean-room ledger slice. State, execution, evidence, skills, context optimization, adapters, API, PostgreSQL, and the 150-scenario replacement catalogue are not implemented.
+- These results cover the clean-room ledger plus local current-memory projection, lexical
+  retrieval, provenance, and bounded-context slice. Exact bi-temporal state, semantic retrieval,
+  execution, skills, exact context optimization, adapters, API, PostgreSQL, and the 150-scenario
+  replacement catalogue are not implemented.
 
 ## What is not yet proven
 

@@ -6,9 +6,16 @@ The central rule is:
 
 > State is not memory. Memory is not prompt context. Retrieval is not truth.
 
-This repository contains the architecture specifications and the first clean-room Python implementation slice. Package `0.4.0.dev0` now implements the versioned canonical event envelope, deterministic serialization and hashing, and a namespace/epoch-scoped SQLite ledger with idempotent append, verified replay, and tamper detection.
+This repository contains the architecture specifications and a clean-room Python implementation.
+Package `0.4.0.dev0` implements the versioned canonical event envelope, deterministic serialization
+and hashing, a namespace/epoch-scoped SQLite ledger, trusted append context, deterministic current
+memory projection, correction and logical forgetting, namespace-scoped FTS5 retrieval, provenance,
+bounded context output, verified replay, and tamper detection.
 
-This is not the missing audited `0.3.0` source release and does not reproduce the audit-reported 48 tests or 150 scenarios. State projections, execution branches, evidence retrieval, context optimization, trusted framework adapters, and production persistence remain to be implemented.
+This is not the missing audited `0.3.0` source release and does not reproduce the audit-reported 48
+tests or 150 scenarios. Exact bi-temporal state, semantic/hybrid retrieval, execution branches,
+skills, provider-tokenizer optimization, framework adapters, standard memory benchmarks, and
+production persistence remain to be implemented.
 
 ## Repository status
 
@@ -16,12 +23,15 @@ This is not the missing audited `0.3.0` source release and does not reproduce th
 |---|---|---|---|
 | v2.1 reference audit | Agent Context Engine package `0.3.0` | 27 package tests | No |
 | Hardened v3 design audit | Wheel name `agent_context_engine-0.3.0-py3-none-any.whl`; manifest and SHA-256 not imported | 48 package tests plus 150 deterministic scenarios | No |
-| Clean-room ledger slice | `agent-context-engine` `0.4.0.dev0` | 245 local canonical-codec, SQLite-ledger, and release-gate tests | Yes |
+| Clean-room memory slice | `agent-context-engine` `0.4.0.dev0` | 263 passing local codec, ledger, projection, retrieval, and release-gate tests | Yes |
 | Neutral live-model benchmark | No artifact | Not run | No |
 
 The audit appears to reuse the `0.3.0` version label for the expanded release. Until the source archive, wheel, manifest, and hashes are imported and matched, the v2.1 and hardened artifacts must not be assumed to be byte-identical or treated as one verified release. Production readiness is not established.
 
-The `27`, `48`, and `150` counts are claims from the updated audit conversation and its release artifacts. They are not local verification results. The 245-test clean-room suite is separate replacement evidence for the first ledger slice only. The evidence boundary is detailed in [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
+The `27`, `48`, and `150` counts are claims from the updated audit conversation and its release
+artifacts. They are not local verification results. The 263-passing-test clean-room suite is
+separate replacement evidence. The evidence boundary is detailed in
+[VALIDATION_REPORT.md](VALIDATION_REPORT.md).
 
 ## Run the implemented slice
 
@@ -45,11 +55,13 @@ required tables, foreign keys, extra columns, and altered constraints are reject
 automatic migration; additional non-unique performance indexes are allowed. Use a future,
 explicitly versioned migration rather than editing these tables in place.
 
-This SQLite adapter favors verification over sustained-write throughput: every append verifies the
-complete active chain while holding the write transaction, so one append is linear in chain length
-and SQLite writers are serialized. It is a deterministic reference store, not a production-scale
-ingestion backend. Establish measured chain-length/throughput limits and authenticated checkpoints
-or external anchors before replacing the full preflight in a production adapter.
+The SQLite ledger keeps full verification for replay and audit while optimizing sustained writes.
+After a connection verifies a namespace head, it can reuse that head only while SQLite's external
+`data_version` is unchanged and the persisted head still matches. Any commit from another
+connection forces full genesis verification before the next append. SQLite writers remain
+serialized, and a privileged rewrite through the adapter's private connection is outside this trust
+boundary. Establish measured chain-length limits, signed checkpoints or external anchors, and a
+multi-process operating contract before production use.
 
 Version 1 rejects identifiers longer than 512 normalized Unicode code points, JSON nesting deeper
 than 32, more than 10,000 aggregate collection members across event content and metadata, and
@@ -86,7 +98,43 @@ with SQLiteEventLedger("ledger.sqlite3") as ledger:
     verified_events = list(ledger.replay(namespace=event.namespace))
 ```
 
-`SQLiteEventLedger.append` is a trusted storage boundary. Do not pass model-selected namespaces or source types to it directly; the authenticated `IdentityScope` and `AppendContext` service layer is the next implementation slice.
+The higher-level local memory API keeps authenticated identity separate from memory text and returns
+ledger provenance with every result:
+
+```python
+from agent_context_engine import (
+    AppendContext,
+    IdentityScope,
+    MemoryTrust,
+    SourceType,
+    SQLiteMemoryEngine,
+)
+
+append_context = AppendContext(
+    scope=IdentityScope("org:acme/user:ada"),
+    actor_id="trusted-harness",
+    source_type=SourceType.USER,
+    trust=MemoryTrust.UNTRUSTED,
+)
+
+with SQLiteMemoryEngine(
+    "ledger.sqlite3",
+    "memory-projection.sqlite3",
+    append_context=append_context,
+) as memory:
+    memory.remember(
+        "Ada prefers dark mode.",
+        memory_id="display-theme",
+        operation_id="request-0001",
+        event_time=datetime.now(UTC),
+    )
+    results = memory.search("What display theme does Ada prefer?", top_k=5)
+    context = memory.compile_context("Ada display theme", max_chars=2_000)
+```
+
+`SQLiteEventLedger.append` remains a low-level trusted storage boundary. Application code should
+construct `IdentityScope` and `AppendContext` from authenticated harness state and use
+`SQLiteMemoryEngine`; never pass model-selected namespaces, source types, actors, or trust labels.
 
 CI installs `uv` from a pinned, checksum-verified Linux wheel, installs the frozen dependency
 graph, audits its hash-locked export, builds and clean-installs the wheel, and uploads the wheel,
@@ -231,7 +279,11 @@ A Graphiti or Zep temporal graph can later be added as a rebuildable relational 
 
 ## Recommended next step
 
-Implement the trusted `IdentityScope` and `AppendContext` service boundary, then add exact bi-temporal state projection on top of the verified ledger. Continue to keep any recovered audit artifacts and their tests separate until their manifests and hashes can be verified.
+Add structured atomic claims with valid-time intervals and historical `as_of` queries, then add a
+pluggable semantic/vector channel fused with the existing lexical results. Close the crash gap
+between ledger append and projection update with automatic checkpoint catch-up and lag telemetry
+before service deployment. Continue to keep any recovered audit artifacts and their tests separate
+until their manifests and hashes can be verified.
 
 The gated engineering sequence, ownership model, milestones, and promotion criteria are defined in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
@@ -252,3 +304,4 @@ The gated engineering sequence, ownership model, milestones, and promotion crite
 - [docs/adr/artifact-lineage.md](docs/adr/artifact-lineage.md): clean-room version and evidence boundary.
 - [docs/adr/canonical-event-ledger.md](docs/adr/canonical-event-ledger.md): frozen version-1 event bytes, hashes, scope, and idempotency contract.
 - [docs/adr/ledger-deletion-integrity.md](docs/adr/ledger-deletion-integrity.md): deletion-only chain-epoch transition protocol.
+- [docs/adr/ledger-backed-memory-projection.md](docs/adr/ledger-backed-memory-projection.md): verified-head acceleration, rebuildable current state, FTS5 retrieval, and residual tradeoffs.

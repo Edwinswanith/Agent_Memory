@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Date: 2026-08-22
-Last updated: 2026-08-24
+Last updated: 2026-08-25
 
 ## Objective
 
@@ -11,9 +11,16 @@ The 16-week target is an **observational-shadow-validated evaluation candidate**
 
 ## Current starting point
 
-- The repository now contains clean-room package `0.4.0.dev0` and the first canonical event-ledger slice.
-- Canonical event validation, deterministic serialization and hashing, SQLite append/idempotency, namespace and epoch isolation, transactional cold-start initialization, bounded WAL lock retry, exact per-transaction schema validation, verified replay, concurrency, rollback, interruption cleanup, and tamper detection are implemented.
-- The current clean-room suite contains 245 tests with 100% line and branch coverage for the implemented package. The Python 3.13-only destructor-leak canary is skipped on 3.11 and 3.12 by design.
+- The repository contains clean-room package `0.4.0.dev0` with a canonical ledger-backed local
+  memory slice.
+- Canonical event validation, deterministic serialization and hashing, SQLite append/idempotency,
+  namespace and epoch isolation, same-process verified-head acceleration with external-writer
+  invalidation, trusted identity/append context, deterministic correction and logical forgetting,
+  projection rebuild, scoped FTS5/BM25-style retrieval, provenance, bounded untrusted context,
+  verified replay, concurrency, rollback, interruption cleanup, and tamper detection are
+  implemented.
+- The current clean-room suite has 263 passing tests, one documented Python-version skip, and
+  92.68% measured coverage. Ruff, format checking, strict mypy, and Bandit pass.
 - The reproducible baseline uses Python 3.11+ and SQLite 3.37.0+, a checksum-pinned Linux `uv`
   bootstrap, a frozen `uv.lock`, and a locked dependency vulnerability audit. The workflow is
   configured to generate validation/artifact manifests and upload them with both distributions
@@ -21,7 +28,9 @@ The 16-week target is an **observational-shadow-validated evaluation candidate**
   provenance remain external promotion gates.
 - First-slice resource bounds, stable redacted public errors, and one persisted active epoch per
   namespace are frozen in `docs/adr/canonical-event-ledger.md`.
-- The trusted `IdentityScope`/`AppendContext` service boundary, projections, deterministic scenario runner, and later engine layers are not yet implemented.
+- Structured valid-time/as-of state, semantic retrieval, projection crash-gap catch-up, exact
+  provider-token budgeting, deterministic 150-scenario replacement suite, and later engine layers
+  are not yet implemented.
 - The updated audit reports 48 package tests and 150 deterministic scenarios, but neither result is reproducible here yet.
 - The `0.3.0` artifact label is ambiguous across the earlier and hardened audits.
 
