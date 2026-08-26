@@ -27,6 +27,7 @@ production persistence remain to be implemented.
 | Clean-room memory slice | `agent-context-engine` `0.4.0.dev0` | 298 passing local codec, ledger, projection, retrieval, adapter, and release-gate tests | Yes |
 | Live Gemini embedding benchmark | `resilient-hybrid-memory-2026-08-25.json` | 12 exact plus 12 paraphrase queries | Yes, small local evaluation |
 | Cross-technique benchmark | `cross-technique-memory-2026-08-26.json` | Six executed techniques/stores, 12 facts, 24 queries, correction and isolation gates | Yes, diagnostic microbenchmark |
+| Real-world market benchmark | `real-world-memory-market-2026-08-26.json` | Nine executed rows, 28 facts, 33 queries, updates, distractors, multi-evidence, isolation, restart, abstention, and trust | Yes, controlled simulation |
 
 The audit appears to reuse the `0.3.0` version label for the expanded release. Until the source archive, wheel, manifest, and hashes are imported and matched, the v2.1 and hardened artifacts must not be assumed to be byte-identical or treated as one verified release. Production readiness is not established.
 
@@ -312,6 +313,14 @@ The reproducible protocol, per-query ranks, constraints, and improvement decisio
 [CROSS_TECHNIQUE_BENCHMARK_REPORT.md](CROSS_TECHNIQUE_BENCHMARK_REPORT.md). The machine-readable
 summary is
 [cross-technique-memory-2026-08-26.json](.Codex/evals/results/cross-technique-memory-2026-08-26.json).
+
+An expanded real-world simulation also executed LangChain `1.6.0`, Qdrant Client `1.19.0`,
+LlamaIndex Core `0.14.24`, Mem0 `2.0.19`, LangGraph `1.0.9`, and both project retrieval modes. The
+shared dense channel reached 95.45% paraphrase top-1; Agent Context Engine hybrid reached 81.82%
+but was the only executed configuration with both canonical audit and enforced trust/provenance.
+Every row failed uncalibrated abstention. See the updated
+[market benchmark report](CROSS_TECHNIQUE_BENCHMARK_REPORT.md) and
+[machine-readable summary](.Codex/evals/results/real-world-memory-market-2026-08-26.json).
 
 After observational shadow passes, the next product evidence is a paired internal evaluation against the existing workflow using identical models, tools, tasks, token ceilings, latency limits, verification rules, and security tests. The cross-technique microbenchmark above does not replace a standard LongMemEval/LoCoMo task evaluation. A full neutral ten-arm comparison is required only before market-superiority claims. See [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md) and [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md).
 
