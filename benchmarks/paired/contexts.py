@@ -12,6 +12,7 @@ from typing import Protocol
 
 from agent_context_engine import (
     AppendContext,
+    ContextMode,
     IdentityScope,
     MemoryTrust,
     SourceType,
@@ -58,13 +59,20 @@ def estimate_tokens(text: str) -> int:
     return (len(text.encode("utf-8")) + 3) // 4
 
 
-def _item(evidence: ContextEvidence) -> dict[str, object]:
+def _item(
+    evidence: ContextEvidence,
+    *,
+    context_mode: ContextMode = ContextMode.AUDIT,
+) -> dict[str, object]:
+    if context_mode is ContextMode.COMPACT:
+        return {"memory_id": evidence.memory_id, "text": evidence.text}
     payload: dict[str, object] = {
         "memory_id": evidence.memory_id,
-        "sequence": evidence.sequence,
         "text": evidence.text,
         "trust": evidence.trust,
     }
+    if context_mode is ContextMode.AUDIT:
+        payload["sequence"] = evidence.sequence
     if evidence.source_event_id is not None:
         payload["source_event_id"] = evidence.source_event_id
     if evidence.source_event_hash is not None:
@@ -72,9 +80,16 @@ def _item(evidence: ContextEvidence) -> dict[str, object]:
     return payload
 
 
-def _render(selected: list[ContextEvidence]) -> str:
+def _render(
+    selected: list[ContextEvidence],
+    *,
+    context_mode: ContextMode = ContextMode.AUDIT,
+) -> str:
     return json.dumps(
-        {"instruction": INSTRUCTION, "memory_evidence": [_item(item) for item in selected]},
+        {
+            "instruction": INSTRUCTION,
+            "memory_evidence": [_item(item, context_mode=context_mode) for item in selected],
+        },
         ensure_ascii=False,
         separators=(",", ":"),
         sort_keys=True,
@@ -88,13 +103,17 @@ def _bounded_packet(
     *,
     retrieval_ms: float,
     provenance_complete: bool,
+    context_mode: ContextMode = ContextMode.AUDIT,
 ) -> ContextPacket:
     selected: list[ContextEvidence] = []
     for candidate in candidates:
         proposed = [*selected, candidate]
-        if estimate_tokens(_render(proposed)) <= config.memory_context_token_ceiling:
+        if (
+            estimate_tokens(_render(proposed, context_mode=context_mode))
+            <= config.memory_context_token_ceiling
+        ):
             selected = proposed
-    rendered = _render(selected)
+    rendered = _render(selected, context_mode=context_mode)
     selected_text = {item.text for item in selected}
     pinned = tuple(
         constraint for constraint in case.expected.pinned_constraints if constraint in selected_text
@@ -175,6 +194,11 @@ def _event_time(memory: MemoryFact) -> datetime:
 class AgentContextAdapter:
     """Use the repository's ledger-backed current projection for task context."""
 
+    def __init__(self, *, context_mode: ContextMode = ContextMode.AUDIT) -> None:
+        if not isinstance(context_mode, ContextMode):
+            raise TypeError("context_mode must be a ContextMode")
+        self._context_mode = context_mode
+
     def build(self, case: TaskCase, config: PairedConfig, work_root: Path) -> ContextPacket:
         started = time.perf_counter()
         work_root.mkdir(parents=True, exist_ok=True)
@@ -222,6 +246,7 @@ class AgentContextAdapter:
                 case.query,
                 top_k=100,
                 max_chars=config.memory_context_token_ceiling * 4,
+                mode=self._context_mode,
             )
             evidence = [
                 ContextEvidence(
@@ -243,4 +268,5 @@ class AgentContextAdapter:
                 item.source_event_id is not None and item.source_event_hash is not None
                 for item in evidence
             ),
+            context_mode=self._context_mode,
         )

@@ -29,6 +29,7 @@ from agent_context_engine.memory.model import (
     ClaimRecord,
     ClaimStatus,
     CompiledContext,
+    ContextMode,
     MemoryRecord,
     MemorySearchResult,
     MemoryTrust,
@@ -397,11 +398,14 @@ class SQLiteMemoryEngine:
         *,
         top_k: int = 8,
         max_chars: int = 4_000,
+        mode: ContextMode = ContextMode.AUDIT,
     ) -> CompiledContext:
         """Select a whole-evidence JSON packet that never exceeds the character budget."""
 
         if not isinstance(max_chars, int) or isinstance(max_chars, bool) or max_chars < 256:
             raise ValueError("max_chars must be an integer of at least 256")
+        if not isinstance(mode, ContextMode):
+            raise TypeError("mode must be a ContextMode")
         candidates = self.search(query, top_k=top_k)
         selected: list[MemorySearchResult] = []
         evidence: list[dict[str, object]] = []
@@ -414,7 +418,7 @@ class SQLiteMemoryEngine:
         }
         rendered = _render_context(payload)
         for result in candidates:
-            item = _context_item(result)
+            item = _context_item(result, mode=mode)
             evidence.append(item)
             candidate_text = _render_context(payload)
             if len(candidate_text) > max_chars:
@@ -427,6 +431,7 @@ class SQLiteMemoryEngine:
             results=tuple(selected),
             omitted_count=len(candidates) - len(selected),
             estimated_tokens=(len(rendered) + 3) // 4,
+            mode=mode,
         )
 
     def history(self, memory_id: str) -> tuple[StoredEvent, ...]:
@@ -755,8 +760,18 @@ class SQLiteMemoryEngine:
             raise RuntimeError("memory engine is closed")
 
 
-def _context_item(result: MemorySearchResult) -> dict[str, object]:
+def _context_item(result: MemorySearchResult, *, mode: ContextMode) -> dict[str, object]:
     memory = result.memory
+    if mode is ContextMode.COMPACT:
+        return {"memory_id": memory.memory_id, "text": memory.text}
+    if mode is ContextMode.ATTRIBUTED:
+        return {
+            "memory_id": memory.memory_id,
+            "source_event_hash": memory.source_event_hash,
+            "source_event_id": memory.source_event_id,
+            "text": memory.text,
+            "trust": memory.trust.value,
+        }
     return {
         "actor_id": memory.actor_id,
         "event_time": memory.event_time.isoformat(),

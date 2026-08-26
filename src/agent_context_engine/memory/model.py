@@ -36,6 +36,14 @@ class ClaimStatus(StrEnum):
     RETRACTED = "retracted"
 
 
+class ContextMode(StrEnum):
+    """Prompt-detail tradeoffs for compiled memory context."""
+
+    COMPACT = "compact"
+    ATTRIBUTED = "attributed"
+    AUDIT = "audit"
+
+
 @dataclass(frozen=True, slots=True)
 class IdentityScope:
     """Authenticated namespace selected outside model-controlled input."""
@@ -146,3 +154,4 @@ class CompiledContext:
     results: tuple[MemorySearchResult, ...]
     omitted_count: int
     estimated_tokens: int
+    mode: ContextMode = ContextMode.AUDIT
