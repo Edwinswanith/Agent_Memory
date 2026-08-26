@@ -1,0 +1,1 @@
+"""Frozen market-memory comparison."""

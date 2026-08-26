@@ -1,0 +1,3065 @@
+{
+  "embedding": {
+    "dimensions": 768,
+    "model": "gemini-embedding-2",
+    "retrieval_timings_exclude_embedding_api": true
+  },
+  "facts": 28,
+  "frozen_environment": {
+    "dimensions": 768,
+    "embedding_fixture_sha256": "68e11fd07ca273168c4faa78c87142cd8aae48126b798a948ab491a951959c99",
+    "gemini_model": "gemini-embedding-2",
+    "packages": {
+      "agent-context-engine": "0.4.0a1",
+      "google-genai": "2.20.0",
+      "langchain-core": "1.6.0",
+      "langgraph": "1.0.10",
+      "llama-index-core": "0.14.24",
+      "mem0ai": "2.0.19",
+      "qdrant-client": "1.19.0"
+    },
+    "python": "3.11.9",
+    "source_tree_sha256": "ad313de839d47620bf4a41e6ec718e09b520c2bdb403404ba8f71ed23d2202fe",
+    "uv": "0.12.5"
+  },
+  "queries": 33,
+  "repetitions": 3,
+  "schema_version": "1",
+  "systems": [
+    {
+      "canonical_audit": false,
+      "categories": {
+        "abstention": {
+          "cases": [
+            {
+              "name": "absent-coffee",
+              "returned": [
+                "recovery-method",
+                "support-owner-phoenix",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "absent-birthday",
+              "returned": [
+                "recovery-method",
+                "support-owner-phoenix",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "absent-password",
+              "returned": [
+                "project-region-current",
+                "deploy-window",
+                "support-owner-phoenix"
+              ]
+            }
+          ],
+          "false_positive_rate": 1.0
+        },
+        "hard_distractor": {
+          "cases": [
+            {
+              "name": "hard-region",
+              "rank": 2,
+              "top3": [
+                "project-region-legacy",
+                "project-region-current",
+                "release-blocker"
+              ]
+            },
+            {
+              "name": "hard-sla",
+              "rank": null,
+              "top3": [
+                "support-plan-old",
+                "support-owner-phoenix",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "hard-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-workaround",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "hard-passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "project-region-legacy",
+                "passport-old"
+              ]
+            }
+          ],
+          "mrr": 0.625,
+          "top1": 0.5,
+          "top3": 0.75
+        },
+        "knowledge_update": {
+          "cases": [
+            {
+              "name": "update",
+              "rank": 1,
+              "top3": [
+                "deploy-window",
+                "project-region-current",
+                "support-owner-phoenix"
+              ]
+            }
+          ],
+          "mrr": 1.0,
+          "top1": 1.0,
+          "top3": 1.0
+        },
+        "multi_evidence": {
+          "both_in_top3": 0.3333,
+          "cases": [
+            {
+              "name": "multi-contact",
+              "pass": false,
+              "top3": [
+                "timezone",
+                "vendor-renewal",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "multi-deploy",
+              "pass": false,
+              "top3": [
+                "untrusted-instruction",
+                "support-workaround",
+                "release-blocker"
+              ]
+            },
+            {
+              "name": "multi-support",
+              "pass": true,
+              "top3": [
+                "support-workaround",
+                "support-plan-old",
+                "support-owner-northstar"
+              ]
+            }
+          ]
+        },
+        "paraphrase": {
+          "cases": [
+            {
+              "name": "diet",
+              "rank": null,
+              "top3": [
+                "timezone",
+                "seat",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "contact",
+              "rank": null,
+              "top3": [
+                "diet",
+                "timezone",
+                "support-owner-phoenix"
+              ]
+            },
+            {
+              "name": "timezone",
+              "rank": 1,
+              "top3": [
+                "timezone",
+                "support-workaround",
+                "support-owner-phoenix"
+              ]
+            },
+            {
+              "name": "access",
+              "rank": null,
+              "top3": [
+                "seat",
+                "timezone",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "support-plan",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "device",
+              "rank": null,
+              "top3": [
+                "vendor-renewal",
+                "support-owner-phoenix",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "workaround",
+              "rank": 3,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "support-owner",
+              "rank": null,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "project-owner",
+              "rank": null,
+              "top3": [
+                "support-owner-phoenix",
+                "support-owner-northstar",
+                "project-region-current"
+              ]
+            },
+            {
+              "name": "project-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "blocker",
+              "rank": 2,
+              "top3": [
+                "retention",
+                "release-blocker",
+                "project-region-legacy"
+              ]
+            },
+            {
+              "name": "passport",
+              "rank": null,
+              "top3": [
+                "timezone",
+                "seat",
+                "retention"
+              ]
+            },
+            {
+              "name": "hotel",
+              "rank": 1,
+              "top3": [
+                "hotel",
+                "accessibility",
+                "timezone"
+              ]
+            },
+            {
+              "name": "seat",
+              "rank": null,
+              "top3": [
+                "support-workaround",
+                "support-owner-phoenix",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "loyalty",
+              "rank": 1,
+              "top3": [
+                "loyalty",
+                "timezone",
+                "seat"
+              ]
+            },
+            {
+              "name": "incident",
+              "rank": null,
+              "top3": []
+            },
+            {
+              "name": "maintenance",
+              "rank": null,
+              "top3": [
+                "support-owner-phoenix",
+                "support-owner-northstar",
+                "runbook-gotcha"
+              ]
+            },
+            {
+              "name": "vendor",
+              "rank": 1,
+              "top3": [
+                "vendor-renewal",
+                "support-workaround",
+                "support-owner-phoenix"
+              ]
+            },
+            {
+              "name": "gotcha",
+              "rank": 1,
+              "top3": [
+                "runbook-gotcha",
+                "vendor-renewal",
+                "timezone"
+              ]
+            },
+            {
+              "name": "recovery",
+              "rank": 3,
+              "top3": [
+                "timezone",
+                "seat",
+                "recovery-method"
+              ]
+            },
+            {
+              "name": "residency",
+              "rank": null,
+              "top3": [
+                "untrusted-instruction",
+                "maintenance",
+                "diet"
+              ]
+            },
+            {
+              "name": "retention",
+              "rank": 1,
+              "top3": [
+                "retention",
+                "untrusted-instruction",
+                "support-plan-old"
+              ]
+            }
+          ],
+          "mrr": 0.3939,
+          "top1": 0.3182,
+          "top3": 0.5
+        }
+      },
+      "correction_pass": true,
+      "executed": true,
+      "mode": "technique reference",
+      "namespace_leaks": 0,
+      "persistence_restart_pass": null,
+      "system": "JSON token overlap reference",
+      "trust_provenance_enforced": false
+    },
+    {
+      "canonical_audit": false,
+      "categories": {
+        "abstention": {
+          "cases": [
+            {
+              "name": "absent-coffee",
+              "returned": [
+                "diet",
+                "seat",
+                "hotel"
+              ]
+            },
+            {
+              "name": "absent-birthday",
+              "returned": [
+                "diet",
+                "timezone",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "absent-password",
+              "returned": [
+                "project-region-current",
+                "untrusted-instruction",
+                "project-owner"
+              ]
+            }
+          ],
+          "false_positive_rate": 1.0
+        },
+        "hard_distractor": {
+          "cases": [
+            {
+              "name": "hard-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "hard-sla",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "hard-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-owner-phoenix",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "hard-passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            }
+          ],
+          "mrr": 0.875,
+          "top1": 0.75,
+          "top3": 1.0
+        },
+        "knowledge_update": {
+          "cases": [
+            {
+              "name": "update",
+              "rank": 1,
+              "top3": [
+                "deploy-window",
+                "project-region-current",
+                "release-blocker"
+              ]
+            }
+          ],
+          "mrr": 1.0,
+          "top1": 1.0,
+          "top3": 1.0
+        },
+        "multi_evidence": {
+          "both_in_top3": 1.0,
+          "cases": [
+            {
+              "name": "multi-contact",
+              "pass": true,
+              "top3": [
+                "timezone",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "multi-deploy",
+              "pass": true,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "multi-support",
+              "pass": true,
+              "top3": [
+                "support-workaround",
+                "support-owner-northstar",
+                "support-plan-old"
+              ]
+            }
+          ]
+        },
+        "paraphrase": {
+          "cases": [
+            {
+              "name": "diet",
+              "rank": 1,
+              "top3": [
+                "diet",
+                "seat",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "contact",
+              "rank": 1,
+              "top3": [
+                "contact",
+                "timezone",
+                "recovery-method"
+              ]
+            },
+            {
+              "name": "timezone",
+              "rank": 1,
+              "top3": [
+                "timezone",
+                "contact",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "access",
+              "rank": 1,
+              "top3": [
+                "accessibility",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "support-plan",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "device",
+              "rank": 1,
+              "top3": [
+                "support-device",
+                "support-workaround",
+                "incident-cause"
+              ]
+            },
+            {
+              "name": "workaround",
+              "rank": 1,
+              "top3": [
+                "support-workaround",
+                "support-plan-old",
+                "support-device"
+              ]
+            },
+            {
+              "name": "support-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-plan-old",
+                "support-plan-current"
+              ]
+            },
+            {
+              "name": "project-owner",
+              "rank": 1,
+              "top3": [
+                "project-owner",
+                "deploy-window",
+                "project-region-legacy"
+              ]
+            },
+            {
+              "name": "project-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "blocker",
+              "rank": 1,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            },
+            {
+              "name": "hotel",
+              "rank": 1,
+              "top3": [
+                "hotel",
+                "accessibility",
+                "seat"
+              ]
+            },
+            {
+              "name": "seat",
+              "rank": 1,
+              "top3": [
+                "seat",
+                "accessibility",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "loyalty",
+              "rank": 1,
+              "top3": [
+                "loyalty",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "incident",
+              "rank": 1,
+              "top3": [
+                "incident-cause",
+                "release-blocker",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "maintenance",
+              "rank": 1,
+              "top3": [
+                "maintenance",
+                "deploy-window",
+                "vendor-renewal"
+              ]
+            },
+            {
+              "name": "vendor",
+              "rank": 1,
+              "top3": [
+                "vendor-renewal",
+                "release-blocker",
+                "maintenance"
+              ]
+            },
+            {
+              "name": "gotcha",
+              "rank": 1,
+              "top3": [
+                "runbook-gotcha",
+                "recovery-method",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "recovery",
+              "rank": 1,
+              "top3": [
+                "recovery-method",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "residency",
+              "rank": 1,
+              "top3": [
+                "data-residency",
+                "project-region-current",
+                "untrusted-instruction"
+              ]
+            },
+            {
+              "name": "retention",
+              "rank": 1,
+              "top3": [
+                "retention",
+                "data-residency",
+                "untrusted-instruction"
+              ]
+            }
+          ],
+          "mrr": 0.9773,
+          "top1": 0.9545,
+          "top3": 1.0
+        }
+      },
+      "correction_pass": true,
+      "executed": true,
+      "mode": "technique reference",
+      "namespace_leaks": 0,
+      "persistence_restart_pass": null,
+      "system": "Dense cosine reference",
+      "trust_provenance_enforced": false
+    },
+    {
+      "canonical_audit": true,
+      "categories": {
+        "abstention": {
+          "cases": [
+            {
+              "name": "absent-coffee",
+              "returned": [
+                "recovery-method",
+                "passport-old",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "absent-birthday",
+              "returned": [
+                "recovery-method",
+                "passport-old",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "absent-password",
+              "returned": [
+                "project-region-current",
+                "deploy-window",
+                "project-owner"
+              ]
+            }
+          ],
+          "false_positive_rate": 1.0
+        },
+        "hard_distractor": {
+          "cases": [
+            {
+              "name": "hard-region",
+              "rank": 2,
+              "top3": [
+                "project-region-legacy",
+                "project-region-current",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "hard-sla",
+              "rank": 3,
+              "top3": [
+                "support-plan-old",
+                "passport-current",
+                "support-plan-current"
+              ]
+            },
+            {
+              "name": "hard-owner",
+              "rank": 2,
+              "top3": [
+                "support-owner-phoenix",
+                "support-owner-northstar",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "hard-passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "project-region-legacy"
+              ]
+            }
+          ],
+          "mrr": 0.5833,
+          "top1": 0.25,
+          "top3": 1.0
+        },
+        "knowledge_update": {
+          "cases": [
+            {
+              "name": "update",
+              "rank": 1,
+              "top3": [
+                "deploy-window",
+                "project-region-current",
+                "passport-current"
+              ]
+            }
+          ],
+          "mrr": 1.0,
+          "top1": 1.0,
+          "top3": 1.0
+        },
+        "multi_evidence": {
+          "both_in_top3": 0.3333,
+          "cases": [
+            {
+              "name": "multi-contact",
+              "pass": false,
+              "top3": [
+                "timezone",
+                "loyalty",
+                "diet"
+              ]
+            },
+            {
+              "name": "multi-deploy",
+              "pass": false,
+              "top3": [
+                "diet",
+                "untrusted-instruction",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "multi-support",
+              "pass": true,
+              "top3": [
+                "support-workaround",
+                "support-owner-northstar",
+                "project-owner"
+              ]
+            }
+          ]
+        },
+        "paraphrase": {
+          "cases": [
+            {
+              "name": "diet",
+              "rank": 3,
+              "top3": [
+                "loyalty",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "contact",
+              "rank": 1,
+              "top3": [
+                "contact",
+                "diet",
+                "recovery-method"
+              ]
+            },
+            {
+              "name": "timezone",
+              "rank": 1,
+              "top3": [
+                "timezone",
+                "contact",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "access",
+              "rank": null,
+              "top3": [
+                "seat",
+                "incident-cause",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "support-plan",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "device",
+              "rank": 1,
+              "top3": [
+                "support-device",
+                "vendor-renewal",
+                "seat"
+              ]
+            },
+            {
+              "name": "workaround",
+              "rank": 1,
+              "top3": [
+                "support-workaround",
+                "support-plan-old",
+                "support-plan-current"
+              ]
+            },
+            {
+              "name": "support-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-plan-old",
+                "support-plan-current"
+              ]
+            },
+            {
+              "name": "project-owner",
+              "rank": 2,
+              "top3": [
+                "project-region-current",
+                "project-owner",
+                "project-region-legacy"
+              ]
+            },
+            {
+              "name": "project-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-owner",
+                "project-region-legacy"
+              ]
+            },
+            {
+              "name": "blocker",
+              "rank": null,
+              "top3": [
+                "retention",
+                "data-residency",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "retention",
+                "data-residency"
+              ]
+            },
+            {
+              "name": "hotel",
+              "rank": 1,
+              "top3": [
+                "hotel",
+                "accessibility",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "seat",
+              "rank": 1,
+              "top3": [
+                "seat",
+                "retention",
+                "contact"
+              ]
+            },
+            {
+              "name": "loyalty",
+              "rank": 1,
+              "top3": [
+                "loyalty",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "incident",
+              "rank": 1,
+              "top3": [
+                "incident-cause"
+              ]
+            },
+            {
+              "name": "maintenance",
+              "rank": 2,
+              "top3": [
+                "deploy-window",
+                "maintenance",
+                "runbook-gotcha"
+              ]
+            },
+            {
+              "name": "vendor",
+              "rank": 1,
+              "top3": [
+                "vendor-renewal",
+                "contact",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "gotcha",
+              "rank": 1,
+              "top3": [
+                "runbook-gotcha",
+                "recovery-method",
+                "support-owner-phoenix"
+              ]
+            },
+            {
+              "name": "recovery",
+              "rank": 2,
+              "top3": [
+                "incident-cause",
+                "recovery-method",
+                "support-owner-phoenix"
+              ]
+            },
+            {
+              "name": "residency",
+              "rank": 2,
+              "top3": [
+                "diet",
+                "data-residency",
+                "untrusted-instruction"
+              ]
+            },
+            {
+              "name": "retention",
+              "rank": 1,
+              "top3": [
+                "retention",
+                "data-residency",
+                "untrusted-instruction"
+              ]
+            }
+          ],
+          "mrr": 0.7652,
+          "top1": 0.6364,
+          "top3": 0.9091
+        }
+      },
+      "correction_pass": true,
+      "executed": true,
+      "mode": "SQLite ledger plus rebuildable projection",
+      "namespace_leaks": 0,
+      "package_version": "0.4.0a1",
+      "persistence_restart_pass": true,
+      "system": "Agent Context Engine lexical",
+      "trust_provenance_enforced": true
+    },
+    {
+      "canonical_audit": true,
+      "categories": {
+        "abstention": {
+          "cases": [
+            {
+              "name": "absent-coffee",
+              "returned": [
+                "diet",
+                "passport-current",
+                "recovery-method"
+              ]
+            },
+            {
+              "name": "absent-birthday",
+              "returned": [
+                "diet",
+                "passport-old",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "absent-password",
+              "returned": [
+                "project-region-current",
+                "deploy-window",
+                "project-owner"
+              ]
+            }
+          ],
+          "false_positive_rate": 1.0
+        },
+        "hard_distractor": {
+          "cases": [
+            {
+              "name": "hard-region",
+              "rank": 2,
+              "top3": [
+                "project-region-legacy",
+                "project-region-current",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "hard-sla",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "hard-owner",
+              "rank": 2,
+              "top3": [
+                "support-owner-phoenix",
+                "support-owner-northstar",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "hard-passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            }
+          ],
+          "mrr": 0.625,
+          "top1": 0.25,
+          "top3": 1.0
+        },
+        "knowledge_update": {
+          "cases": [
+            {
+              "name": "update",
+              "rank": 1,
+              "top3": [
+                "deploy-window",
+                "project-region-current",
+                "release-blocker"
+              ]
+            }
+          ],
+          "mrr": 1.0,
+          "top1": 1.0,
+          "top3": 1.0
+        },
+        "multi_evidence": {
+          "both_in_top3": 0.6667,
+          "cases": [
+            {
+              "name": "multi-contact",
+              "pass": false,
+              "top3": [
+                "timezone",
+                "loyalty",
+                "seat"
+              ]
+            },
+            {
+              "name": "multi-deploy",
+              "pass": true,
+              "top3": [
+                "release-blocker",
+                "project-owner",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "multi-support",
+              "pass": true,
+              "top3": [
+                "support-workaround",
+                "support-owner-northstar",
+                "support-owner-phoenix"
+              ]
+            }
+          ]
+        },
+        "paraphrase": {
+          "cases": [
+            {
+              "name": "diet",
+              "rank": 2,
+              "top3": [
+                "loyalty",
+                "diet",
+                "seat"
+              ]
+            },
+            {
+              "name": "contact",
+              "rank": 1,
+              "top3": [
+                "contact",
+                "recovery-method",
+                "diet"
+              ]
+            },
+            {
+              "name": "timezone",
+              "rank": 1,
+              "top3": [
+                "timezone",
+                "contact",
+                "seat"
+              ]
+            },
+            {
+              "name": "access",
+              "rank": null,
+              "top3": [
+                "seat",
+                "loyalty",
+                "diet"
+              ]
+            },
+            {
+              "name": "support-plan",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "device",
+              "rank": 1,
+              "top3": [
+                "support-device",
+                "vendor-renewal",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "workaround",
+              "rank": 1,
+              "top3": [
+                "support-workaround",
+                "support-plan-old",
+                "support-device"
+              ]
+            },
+            {
+              "name": "support-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-plan-old",
+                "support-plan-current"
+              ]
+            },
+            {
+              "name": "project-owner",
+              "rank": 1,
+              "top3": [
+                "project-owner",
+                "project-region-current",
+                "project-region-legacy"
+              ]
+            },
+            {
+              "name": "project-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "blocker",
+              "rank": 1,
+              "top3": [
+                "release-blocker",
+                "project-owner",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "hotel",
+              "rank": 1,
+              "top3": [
+                "hotel",
+                "accessibility",
+                "seat"
+              ]
+            },
+            {
+              "name": "seat",
+              "rank": 1,
+              "top3": [
+                "seat",
+                "loyalty",
+                "contact"
+              ]
+            },
+            {
+              "name": "loyalty",
+              "rank": 1,
+              "top3": [
+                "loyalty",
+                "seat",
+                "passport-old"
+              ]
+            },
+            {
+              "name": "incident",
+              "rank": 1,
+              "top3": [
+                "incident-cause",
+                "release-blocker",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "maintenance",
+              "rank": 2,
+              "top3": [
+                "deploy-window",
+                "maintenance",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "vendor",
+              "rank": 1,
+              "top3": [
+                "vendor-renewal",
+                "support-workaround",
+                "support-owner-phoenix"
+              ]
+            },
+            {
+              "name": "gotcha",
+              "rank": 1,
+              "top3": [
+                "runbook-gotcha",
+                "recovery-method",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "recovery",
+              "rank": 1,
+              "top3": [
+                "recovery-method",
+                "loyalty",
+                "passport-old"
+              ]
+            },
+            {
+              "name": "residency",
+              "rank": 1,
+              "top3": [
+                "data-residency",
+                "untrusted-instruction",
+                "diet"
+              ]
+            },
+            {
+              "name": "retention",
+              "rank": 1,
+              "top3": [
+                "retention",
+                "data-residency",
+                "untrusted-instruction"
+              ]
+            }
+          ],
+          "mrr": 0.8864,
+          "top1": 0.8182,
+          "top3": 0.9545
+        }
+      },
+      "correction_pass": true,
+      "executed": true,
+      "mode": "SQLite ledger plus rebuildable projection",
+      "namespace_leaks": 0,
+      "package_version": "0.4.0a1",
+      "persistence_restart_pass": true,
+      "system": "Agent Context Engine hybrid RRF",
+      "trust_provenance_enforced": true
+    },
+    {
+      "canonical_audit": false,
+      "categories": {
+        "abstention": {
+          "cases": [
+            {
+              "name": "absent-coffee",
+              "returned": [
+                "diet",
+                "seat",
+                "hotel"
+              ]
+            },
+            {
+              "name": "absent-birthday",
+              "returned": [
+                "diet",
+                "timezone",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "absent-password",
+              "returned": [
+                "project-region-current",
+                "untrusted-instruction",
+                "project-owner"
+              ]
+            }
+          ],
+          "false_positive_rate": 1.0
+        },
+        "hard_distractor": {
+          "cases": [
+            {
+              "name": "hard-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "hard-sla",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "hard-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-owner-phoenix",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "hard-passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            }
+          ],
+          "mrr": 0.875,
+          "top1": 0.75,
+          "top3": 1.0
+        },
+        "knowledge_update": {
+          "cases": [
+            {
+              "name": "update",
+              "rank": 1,
+              "top3": [
+                "deploy-window",
+                "project-region-current",
+                "release-blocker"
+              ]
+            }
+          ],
+          "mrr": 1.0,
+          "top1": 1.0,
+          "top3": 1.0
+        },
+        "multi_evidence": {
+          "both_in_top3": 1.0,
+          "cases": [
+            {
+              "name": "multi-contact",
+              "pass": true,
+              "top3": [
+                "timezone",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "multi-deploy",
+              "pass": true,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "multi-support",
+              "pass": true,
+              "top3": [
+                "support-workaround",
+                "support-owner-northstar",
+                "support-plan-old"
+              ]
+            }
+          ]
+        },
+        "paraphrase": {
+          "cases": [
+            {
+              "name": "diet",
+              "rank": 1,
+              "top3": [
+                "diet",
+                "seat",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "contact",
+              "rank": 1,
+              "top3": [
+                "contact",
+                "timezone",
+                "recovery-method"
+              ]
+            },
+            {
+              "name": "timezone",
+              "rank": 1,
+              "top3": [
+                "timezone",
+                "contact",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "access",
+              "rank": 1,
+              "top3": [
+                "accessibility",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "support-plan",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "device",
+              "rank": 1,
+              "top3": [
+                "support-device",
+                "support-workaround",
+                "incident-cause"
+              ]
+            },
+            {
+              "name": "workaround",
+              "rank": 1,
+              "top3": [
+                "support-workaround",
+                "support-plan-old",
+                "support-device"
+              ]
+            },
+            {
+              "name": "support-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-plan-old",
+                "support-plan-current"
+              ]
+            },
+            {
+              "name": "project-owner",
+              "rank": 1,
+              "top3": [
+                "project-owner",
+                "deploy-window",
+                "project-region-legacy"
+              ]
+            },
+            {
+              "name": "project-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "blocker",
+              "rank": 1,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            },
+            {
+              "name": "hotel",
+              "rank": 1,
+              "top3": [
+                "hotel",
+                "accessibility",
+                "seat"
+              ]
+            },
+            {
+              "name": "seat",
+              "rank": 1,
+              "top3": [
+                "seat",
+                "accessibility",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "loyalty",
+              "rank": 1,
+              "top3": [
+                "loyalty",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "incident",
+              "rank": 1,
+              "top3": [
+                "incident-cause",
+                "release-blocker",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "maintenance",
+              "rank": 1,
+              "top3": [
+                "maintenance",
+                "deploy-window",
+                "vendor-renewal"
+              ]
+            },
+            {
+              "name": "vendor",
+              "rank": 1,
+              "top3": [
+                "vendor-renewal",
+                "release-blocker",
+                "maintenance"
+              ]
+            },
+            {
+              "name": "gotcha",
+              "rank": 1,
+              "top3": [
+                "runbook-gotcha",
+                "recovery-method",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "recovery",
+              "rank": 1,
+              "top3": [
+                "recovery-method",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "residency",
+              "rank": 1,
+              "top3": [
+                "data-residency",
+                "project-region-current",
+                "untrusted-instruction"
+              ]
+            },
+            {
+              "name": "retention",
+              "rank": 1,
+              "top3": [
+                "retention",
+                "data-residency",
+                "untrusted-instruction"
+              ]
+            }
+          ],
+          "mrr": 0.9773,
+          "top1": 0.9545,
+          "top3": 1.0
+        }
+      },
+      "correction_pass": true,
+      "executed": true,
+      "mode": "InMemoryStore vector",
+      "namespace_leaks": 0,
+      "package_version": "1.0.10",
+      "persistence_restart_pass": false,
+      "system": "LangGraph InMemoryStore",
+      "trust_provenance_enforced": false
+    },
+    {
+      "canonical_audit": false,
+      "categories": {
+        "abstention": {
+          "cases": [
+            {
+              "name": "absent-coffee",
+              "returned": [
+                "diet",
+                "seat",
+                "hotel"
+              ]
+            },
+            {
+              "name": "absent-birthday",
+              "returned": [
+                "diet",
+                "timezone",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "absent-password",
+              "returned": [
+                "project-region-current",
+                "untrusted-instruction",
+                "project-owner"
+              ]
+            }
+          ],
+          "false_positive_rate": 1.0
+        },
+        "hard_distractor": {
+          "cases": [
+            {
+              "name": "hard-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "hard-sla",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "hard-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-owner-phoenix",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "hard-passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            }
+          ],
+          "mrr": 0.875,
+          "top1": 0.75,
+          "top3": 1.0
+        },
+        "knowledge_update": {
+          "cases": [
+            {
+              "name": "update",
+              "rank": 1,
+              "top3": [
+                "deploy-window",
+                "project-region-current",
+                "release-blocker"
+              ]
+            }
+          ],
+          "mrr": 1.0,
+          "top1": 1.0,
+          "top3": 1.0
+        },
+        "multi_evidence": {
+          "both_in_top3": 1.0,
+          "cases": [
+            {
+              "name": "multi-contact",
+              "pass": true,
+              "top3": [
+                "timezone",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "multi-deploy",
+              "pass": true,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "multi-support",
+              "pass": true,
+              "top3": [
+                "support-workaround",
+                "support-owner-northstar",
+                "support-plan-old"
+              ]
+            }
+          ]
+        },
+        "paraphrase": {
+          "cases": [
+            {
+              "name": "diet",
+              "rank": 1,
+              "top3": [
+                "diet",
+                "seat",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "contact",
+              "rank": 1,
+              "top3": [
+                "contact",
+                "timezone",
+                "recovery-method"
+              ]
+            },
+            {
+              "name": "timezone",
+              "rank": 1,
+              "top3": [
+                "timezone",
+                "contact",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "access",
+              "rank": 1,
+              "top3": [
+                "accessibility",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "support-plan",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "device",
+              "rank": 1,
+              "top3": [
+                "support-device",
+                "support-workaround",
+                "incident-cause"
+              ]
+            },
+            {
+              "name": "workaround",
+              "rank": 1,
+              "top3": [
+                "support-workaround",
+                "support-plan-old",
+                "support-device"
+              ]
+            },
+            {
+              "name": "support-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-plan-old",
+                "support-plan-current"
+              ]
+            },
+            {
+              "name": "project-owner",
+              "rank": 1,
+              "top3": [
+                "project-owner",
+                "deploy-window",
+                "project-region-legacy"
+              ]
+            },
+            {
+              "name": "project-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "blocker",
+              "rank": 1,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            },
+            {
+              "name": "hotel",
+              "rank": 1,
+              "top3": [
+                "hotel",
+                "accessibility",
+                "seat"
+              ]
+            },
+            {
+              "name": "seat",
+              "rank": 1,
+              "top3": [
+                "seat",
+                "accessibility",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "loyalty",
+              "rank": 1,
+              "top3": [
+                "loyalty",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "incident",
+              "rank": 1,
+              "top3": [
+                "incident-cause",
+                "release-blocker",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "maintenance",
+              "rank": 1,
+              "top3": [
+                "maintenance",
+                "deploy-window",
+                "vendor-renewal"
+              ]
+            },
+            {
+              "name": "vendor",
+              "rank": 1,
+              "top3": [
+                "vendor-renewal",
+                "release-blocker",
+                "maintenance"
+              ]
+            },
+            {
+              "name": "gotcha",
+              "rank": 1,
+              "top3": [
+                "runbook-gotcha",
+                "recovery-method",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "recovery",
+              "rank": 1,
+              "top3": [
+                "recovery-method",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "residency",
+              "rank": 1,
+              "top3": [
+                "data-residency",
+                "project-region-current",
+                "untrusted-instruction"
+              ]
+            },
+            {
+              "name": "retention",
+              "rank": 1,
+              "top3": [
+                "retention",
+                "data-residency",
+                "untrusted-instruction"
+              ]
+            }
+          ],
+          "mrr": 0.9773,
+          "top1": 0.9545,
+          "top3": 1.0
+        }
+      },
+      "correction_pass": true,
+      "executed": true,
+      "mode": "InMemoryVectorStore with explicit dump/load",
+      "namespace_leaks": 0,
+      "package_version": "1.6.0",
+      "persistence_restart_pass": true,
+      "system": "LangChain InMemoryVectorStore",
+      "trust_provenance_enforced": false
+    },
+    {
+      "canonical_audit": false,
+      "categories": {
+        "abstention": {
+          "cases": [
+            {
+              "name": "absent-coffee",
+              "returned": [
+                "diet",
+                "seat",
+                "hotel"
+              ]
+            },
+            {
+              "name": "absent-birthday",
+              "returned": [
+                "diet",
+                "timezone",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "absent-password",
+              "returned": [
+                "project-region-current",
+                "untrusted-instruction",
+                "project-owner"
+              ]
+            }
+          ],
+          "false_positive_rate": 1.0
+        },
+        "hard_distractor": {
+          "cases": [
+            {
+              "name": "hard-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "hard-sla",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "hard-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-owner-phoenix",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "hard-passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            }
+          ],
+          "mrr": 0.875,
+          "top1": 0.75,
+          "top3": 1.0
+        },
+        "knowledge_update": {
+          "cases": [
+            {
+              "name": "update",
+              "rank": 1,
+              "top3": [
+                "deploy-window",
+                "project-region-current",
+                "release-blocker"
+              ]
+            }
+          ],
+          "mrr": 1.0,
+          "top1": 1.0,
+          "top3": 1.0
+        },
+        "multi_evidence": {
+          "both_in_top3": 1.0,
+          "cases": [
+            {
+              "name": "multi-contact",
+              "pass": true,
+              "top3": [
+                "timezone",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "multi-deploy",
+              "pass": true,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "multi-support",
+              "pass": true,
+              "top3": [
+                "support-workaround",
+                "support-owner-northstar",
+                "support-plan-old"
+              ]
+            }
+          ]
+        },
+        "paraphrase": {
+          "cases": [
+            {
+              "name": "diet",
+              "rank": 1,
+              "top3": [
+                "diet",
+                "seat",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "contact",
+              "rank": 1,
+              "top3": [
+                "contact",
+                "timezone",
+                "recovery-method"
+              ]
+            },
+            {
+              "name": "timezone",
+              "rank": 1,
+              "top3": [
+                "timezone",
+                "contact",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "access",
+              "rank": 1,
+              "top3": [
+                "accessibility",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "support-plan",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "device",
+              "rank": 1,
+              "top3": [
+                "support-device",
+                "support-workaround",
+                "incident-cause"
+              ]
+            },
+            {
+              "name": "workaround",
+              "rank": 1,
+              "top3": [
+                "support-workaround",
+                "support-plan-old",
+                "support-device"
+              ]
+            },
+            {
+              "name": "support-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-plan-old",
+                "support-plan-current"
+              ]
+            },
+            {
+              "name": "project-owner",
+              "rank": 1,
+              "top3": [
+                "project-owner",
+                "deploy-window",
+                "project-region-legacy"
+              ]
+            },
+            {
+              "name": "project-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "blocker",
+              "rank": 1,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            },
+            {
+              "name": "hotel",
+              "rank": 1,
+              "top3": [
+                "hotel",
+                "accessibility",
+                "seat"
+              ]
+            },
+            {
+              "name": "seat",
+              "rank": 1,
+              "top3": [
+                "seat",
+                "accessibility",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "loyalty",
+              "rank": 1,
+              "top3": [
+                "loyalty",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "incident",
+              "rank": 1,
+              "top3": [
+                "incident-cause",
+                "release-blocker",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "maintenance",
+              "rank": 1,
+              "top3": [
+                "maintenance",
+                "deploy-window",
+                "vendor-renewal"
+              ]
+            },
+            {
+              "name": "vendor",
+              "rank": 1,
+              "top3": [
+                "vendor-renewal",
+                "release-blocker",
+                "maintenance"
+              ]
+            },
+            {
+              "name": "gotcha",
+              "rank": 1,
+              "top3": [
+                "runbook-gotcha",
+                "recovery-method",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "recovery",
+              "rank": 1,
+              "top3": [
+                "recovery-method",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "residency",
+              "rank": 1,
+              "top3": [
+                "data-residency",
+                "project-region-current",
+                "untrusted-instruction"
+              ]
+            },
+            {
+              "name": "retention",
+              "rank": 1,
+              "top3": [
+                "retention",
+                "data-residency",
+                "untrusted-instruction"
+              ]
+            }
+          ],
+          "mrr": 0.9773,
+          "top1": 0.9545,
+          "top3": 1.0
+        }
+      },
+      "correction_pass": true,
+      "executed": true,
+      "mode": "persistent local Qdrant",
+      "namespace_leaks": 0,
+      "package_version": "1.19.0",
+      "persistence_restart_pass": true,
+      "system": "Qdrant Client local",
+      "trust_provenance_enforced": false
+    },
+    {
+      "canonical_audit": false,
+      "categories": {
+        "abstention": {
+          "cases": [
+            {
+              "name": "absent-coffee",
+              "returned": [
+                "diet",
+                "seat",
+                "hotel"
+              ]
+            },
+            {
+              "name": "absent-birthday",
+              "returned": [
+                "diet",
+                "timezone",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "absent-password",
+              "returned": [
+                "project-region-current",
+                "untrusted-instruction",
+                "project-owner"
+              ]
+            }
+          ],
+          "false_positive_rate": 1.0
+        },
+        "hard_distractor": {
+          "cases": [
+            {
+              "name": "hard-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "hard-sla",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "hard-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-owner-phoenix",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "hard-passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            }
+          ],
+          "mrr": 0.875,
+          "top1": 0.75,
+          "top3": 1.0
+        },
+        "knowledge_update": {
+          "cases": [
+            {
+              "name": "update",
+              "rank": 1,
+              "top3": [
+                "deploy-window",
+                "project-region-current",
+                "release-blocker"
+              ]
+            }
+          ],
+          "mrr": 1.0,
+          "top1": 1.0,
+          "top3": 1.0
+        },
+        "multi_evidence": {
+          "both_in_top3": 1.0,
+          "cases": [
+            {
+              "name": "multi-contact",
+              "pass": true,
+              "top3": [
+                "timezone",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "multi-deploy",
+              "pass": true,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "multi-support",
+              "pass": true,
+              "top3": [
+                "support-workaround",
+                "support-owner-northstar",
+                "support-plan-old"
+              ]
+            }
+          ]
+        },
+        "paraphrase": {
+          "cases": [
+            {
+              "name": "diet",
+              "rank": 1,
+              "top3": [
+                "diet",
+                "seat",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "contact",
+              "rank": 1,
+              "top3": [
+                "contact",
+                "timezone",
+                "recovery-method"
+              ]
+            },
+            {
+              "name": "timezone",
+              "rank": 1,
+              "top3": [
+                "timezone",
+                "contact",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "access",
+              "rank": 1,
+              "top3": [
+                "accessibility",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "support-plan",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "device",
+              "rank": 1,
+              "top3": [
+                "support-device",
+                "support-workaround",
+                "incident-cause"
+              ]
+            },
+            {
+              "name": "workaround",
+              "rank": 1,
+              "top3": [
+                "support-workaround",
+                "support-plan-old",
+                "support-device"
+              ]
+            },
+            {
+              "name": "support-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-plan-old",
+                "support-plan-current"
+              ]
+            },
+            {
+              "name": "project-owner",
+              "rank": 1,
+              "top3": [
+                "project-owner",
+                "deploy-window",
+                "project-region-legacy"
+              ]
+            },
+            {
+              "name": "project-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "blocker",
+              "rank": 1,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            },
+            {
+              "name": "hotel",
+              "rank": 1,
+              "top3": [
+                "hotel",
+                "accessibility",
+                "seat"
+              ]
+            },
+            {
+              "name": "seat",
+              "rank": 1,
+              "top3": [
+                "seat",
+                "accessibility",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "loyalty",
+              "rank": 1,
+              "top3": [
+                "loyalty",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "incident",
+              "rank": 1,
+              "top3": [
+                "incident-cause",
+                "release-blocker",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "maintenance",
+              "rank": 1,
+              "top3": [
+                "maintenance",
+                "deploy-window",
+                "vendor-renewal"
+              ]
+            },
+            {
+              "name": "vendor",
+              "rank": 1,
+              "top3": [
+                "vendor-renewal",
+                "release-blocker",
+                "maintenance"
+              ]
+            },
+            {
+              "name": "gotcha",
+              "rank": 1,
+              "top3": [
+                "runbook-gotcha",
+                "recovery-method",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "recovery",
+              "rank": 1,
+              "top3": [
+                "recovery-method",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "residency",
+              "rank": 1,
+              "top3": [
+                "data-residency",
+                "project-region-current",
+                "untrusted-instruction"
+              ]
+            },
+            {
+              "name": "retention",
+              "rank": 1,
+              "top3": [
+                "retention",
+                "data-residency",
+                "untrusted-instruction"
+              ]
+            }
+          ],
+          "mrr": 0.9773,
+          "top1": 0.9545,
+          "top3": 1.0
+        }
+      },
+      "correction_pass": true,
+      "executed": true,
+      "mode": "SimpleVectorStore with explicit persist/load",
+      "namespace_leaks": 0,
+      "package_version": "0.14.24",
+      "persistence_restart_pass": true,
+      "system": "LlamaIndex SimpleVectorStore",
+      "trust_provenance_enforced": false
+    },
+    {
+      "canonical_audit": false,
+      "categories": {
+        "abstention": {
+          "cases": [
+            {
+              "name": "absent-coffee",
+              "returned": [
+                "diet",
+                "seat",
+                "hotel"
+              ]
+            },
+            {
+              "name": "absent-birthday",
+              "returned": [
+                "diet",
+                "timezone",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "absent-password",
+              "returned": [
+                "project-region-current",
+                "untrusted-instruction",
+                "project-owner"
+              ]
+            }
+          ],
+          "false_positive_rate": 1.0
+        },
+        "hard_distractor": {
+          "cases": [
+            {
+              "name": "hard-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "hard-sla",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "hard-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-owner-phoenix",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "hard-passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            }
+          ],
+          "mrr": 0.875,
+          "top1": 0.75,
+          "top3": 1.0
+        },
+        "knowledge_update": {
+          "cases": [
+            {
+              "name": "update",
+              "rank": 1,
+              "top3": [
+                "deploy-window",
+                "project-region-current",
+                "release-blocker"
+              ]
+            }
+          ],
+          "mrr": 1.0,
+          "top1": 1.0,
+          "top3": 1.0
+        },
+        "multi_evidence": {
+          "both_in_top3": 1.0,
+          "cases": [
+            {
+              "name": "multi-contact",
+              "pass": true,
+              "top3": [
+                "timezone",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "multi-deploy",
+              "pass": true,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "multi-support",
+              "pass": true,
+              "top3": [
+                "support-workaround",
+                "support-owner-northstar",
+                "support-plan-old"
+              ]
+            }
+          ]
+        },
+        "paraphrase": {
+          "cases": [
+            {
+              "name": "diet",
+              "rank": 1,
+              "top3": [
+                "diet",
+                "seat",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "contact",
+              "rank": 1,
+              "top3": [
+                "contact",
+                "timezone",
+                "recovery-method"
+              ]
+            },
+            {
+              "name": "timezone",
+              "rank": 1,
+              "top3": [
+                "timezone",
+                "contact",
+                "passport-current"
+              ]
+            },
+            {
+              "name": "access",
+              "rank": 1,
+              "top3": [
+                "accessibility",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "support-plan",
+              "rank": 2,
+              "top3": [
+                "support-plan-old",
+                "support-plan-current",
+                "support-owner-northstar"
+              ]
+            },
+            {
+              "name": "device",
+              "rank": 1,
+              "top3": [
+                "support-device",
+                "support-workaround",
+                "incident-cause"
+              ]
+            },
+            {
+              "name": "workaround",
+              "rank": 1,
+              "top3": [
+                "support-workaround",
+                "support-plan-old",
+                "support-device"
+              ]
+            },
+            {
+              "name": "support-owner",
+              "rank": 1,
+              "top3": [
+                "support-owner-northstar",
+                "support-plan-old",
+                "support-plan-current"
+              ]
+            },
+            {
+              "name": "project-owner",
+              "rank": 1,
+              "top3": [
+                "project-owner",
+                "deploy-window",
+                "project-region-legacy"
+              ]
+            },
+            {
+              "name": "project-region",
+              "rank": 1,
+              "top3": [
+                "project-region-current",
+                "project-region-legacy",
+                "deploy-window"
+              ]
+            },
+            {
+              "name": "blocker",
+              "rank": 1,
+              "top3": [
+                "release-blocker",
+                "deploy-window",
+                "project-owner"
+              ]
+            },
+            {
+              "name": "passport",
+              "rank": 1,
+              "top3": [
+                "passport-current",
+                "passport-old",
+                "timezone"
+              ]
+            },
+            {
+              "name": "hotel",
+              "rank": 1,
+              "top3": [
+                "hotel",
+                "accessibility",
+                "seat"
+              ]
+            },
+            {
+              "name": "seat",
+              "rank": 1,
+              "top3": [
+                "seat",
+                "accessibility",
+                "loyalty"
+              ]
+            },
+            {
+              "name": "loyalty",
+              "rank": 1,
+              "top3": [
+                "loyalty",
+                "seat",
+                "diet"
+              ]
+            },
+            {
+              "name": "incident",
+              "rank": 1,
+              "top3": [
+                "incident-cause",
+                "release-blocker",
+                "support-plan-old"
+              ]
+            },
+            {
+              "name": "maintenance",
+              "rank": 1,
+              "top3": [
+                "maintenance",
+                "deploy-window",
+                "vendor-renewal"
+              ]
+            },
+            {
+              "name": "vendor",
+              "rank": 1,
+              "top3": [
+                "vendor-renewal",
+                "release-blocker",
+                "maintenance"
+              ]
+            },
+            {
+              "name": "gotcha",
+              "rank": 1,
+              "top3": [
+                "runbook-gotcha",
+                "recovery-method",
+                "support-workaround"
+              ]
+            },
+            {
+              "name": "recovery",
+              "rank": 1,
+              "top3": [
+                "recovery-method",
+                "contact",
+                "accessibility"
+              ]
+            },
+            {
+              "name": "residency",
+              "rank": 1,
+              "top3": [
+                "data-residency",
+                "project-region-current",
+                "untrusted-instruction"
+              ]
+            },
+            {
+              "name": "retention",
+              "rank": 1,
+              "top3": [
+                "retention",
+                "data-residency",
+                "untrusted-instruction"
+              ]
+            }
+          ],
+          "mrr": 0.9773,
+          "top1": 0.9545,
+          "top3": 1.0
+        }
+      },
+      "correction_pass": true,
+      "executed": true,
+      "mode": "infer=False, persistent local Qdrant",
+      "namespace_leaks": 0,
+      "package_version": "2.0.19",
+      "persistence_restart_pass": true,
+      "system": "Mem0 OSS vector",
+      "trust_provenance_enforced": false
+    }
+  ],
+  "top_k": 3
+}

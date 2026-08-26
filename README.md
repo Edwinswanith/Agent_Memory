@@ -28,6 +28,7 @@ production persistence remain to be implemented.
 | Live Gemini embedding benchmark | `resilient-hybrid-memory-2026-08-25.json` | 12 exact plus 12 paraphrase queries | Yes, small local evaluation |
 | Cross-technique benchmark | `cross-technique-memory-2026-08-26.json` | Six executed techniques/stores, 12 facts, 24 queries, correction and isolation gates | Yes, diagnostic microbenchmark |
 | Real-world market benchmark | `real-world-memory-market-2026-08-26.json` | Nine executed rows, 28 facts, 33 queries, updates, distractors, multi-evidence, isolation, restart, abstention, and trust | Yes, controlled simulation |
+| Frozen market replay | `functional.json` | Nine executed rows, exact dependency lock, checked-in 768-dimensional fixture, byte comparison | Yes, offline functional evidence |
 
 The audit appears to reuse the `0.3.0` version label for the expanded release. Until the source archive, wheel, manifest, and hashes are imported and matched, the v2.1 and hardened artifacts must not be assumed to be byte-identical or treated as one verified release. Production readiness is not established.
 
@@ -321,6 +322,12 @@ but was the only executed configuration with both canonical audit and enforced t
 Every row failed uncalibrated abstention. See the updated
 [market benchmark report](CROSS_TECHNIQUE_BENCHMARK_REPORT.md) and
 [machine-readable summary](.Codex/evals/results/real-world-memory-market-2026-08-26.json).
+
+The market comparison is now frozen separately with Python `3.11.9`, `uv 0.12.5`, Mem0 `2.0.19`,
+LangGraph `1.0.10`, LangChain Core `1.6.0`, Qdrant Client `1.19.0`, Google Gen AI `2.20.0`,
+LlamaIndex Core `0.14.24`, and project `0.4.0a1`. `make benchmark-reproduce` rebuilds the environment,
+runs all nine rows offline, and byte-compares the functional result. See the
+[frozen benchmark guide](benchmarks/market/README.md).
 
 After observational shadow passes, the next product evidence is a paired internal evaluation against the existing workflow using identical models, tools, tasks, token ceilings, latency limits, verification rules, and security tests. The cross-technique microbenchmark above does not replace a standard LongMemEval/LoCoMo task evaluation. A full neutral ten-arm comparison is required only before market-superiority claims. See [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md) and [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md).
 

@@ -1,0 +1,17 @@
+{
+  "dimensions": 768,
+  "embedding_fixture": "fixtures/gemini-embedding-2-768.json",
+  "embedding_fixture_sha256": "68e11fd07ca273168c4faa78c87142cd8aae48126b798a948ab491a951959c99",
+  "gemini_model": "gemini-embedding-2",
+  "packages": {
+    "agent-context-engine": "0.4.0a1",
+    "google-genai": "2.20.0",
+    "langchain-core": "1.6.0",
+    "langgraph": "1.0.10",
+    "llama-index-core": "0.14.24",
+    "mem0ai": "2.0.19",
+    "qdrant-client": "1.19.0"
+  },
+  "python": "3.11.9",
+  "uv": "0.12.5"
+}

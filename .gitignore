@@ -22,6 +22,7 @@ dist/
 # Local environments and secrets
 .venv/
 venv/
+.benchmark-tools/
 .env
 .env.*
 !.env.example
@@ -37,6 +38,10 @@ var/
 *.sqlite3
 *.sqlite3-shm
 *.sqlite3-wal
+
+# Benchmark runtime environments and scratch output
+benchmarks/**/.venv/
+benchmarks/**/scratch/
 
 # Editors and operating systems
 .DS_Store
