@@ -15,6 +15,8 @@ This directory separates published regression evidence from the next promotion e
 - `hardening/policy-results.json` is the byte-reproducible execution of all 1,500 critical
   cases through the trusted evidence and action policy. It records aggregate zero-tolerance
   failures and a digest of every per-case outcome without exposing outcomes to the runtime.
+- `final/` contains the reproduced machine decision and concise final evidence report. The
+  provider smoke is connectivity-only; it cannot satisfy statistical promotion gates.
 
 Run `make accountability-contract-verify hardening-dataset-verify hardening-policy-verify`
 before changing the engine or evaluation harness.

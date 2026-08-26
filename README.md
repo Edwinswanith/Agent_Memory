@@ -11,12 +11,14 @@ Package `0.4.0a1` implements the versioned canonical event envelope, determinist
 and hashing, a namespace/epoch-scoped SQLite ledger, trusted append context, deterministic current
 memory projection, correction and logical forgetting, incremental projection catch-up, projection
 quarantine, namespace-scoped FTS5 retrieval, optional semantic/RRF retrieval, provenance, bounded
-context output, a tool-calling adapter, verified replay, and tamper detection.
+context output, bi-temporal claims, rolling claim summaries, intent routing, query-profile weighted
+retrieval, compact/attributed/audit context modes, fail-closed evidence/action policy, a
+tool-calling adapter, verified replay, and tamper detection.
 
 This is not the missing audited `0.3.0` source release and does not reproduce the audit-reported 48
-tests or 150 scenarios. Exact bi-temporal state, execution branches, skills, provider-tokenizer
-optimization, framework-specific adapters, standard memory benchmarks, ANN retrieval, and
-production persistence remain to be implemented.
+tests or 150 scenarios. Production execution-graph reconstruction, skills, provider-tokenizer
+optimization, framework-specific adapters, ANN retrieval, and production persistence remain to be
+implemented.
 
 ## Repository status
 
@@ -24,17 +26,18 @@ production persistence remain to be implemented.
 |---|---|---|---|
 | v2.1 reference audit | Agent Context Engine package `0.3.0` | 27 package tests | No |
 | Hardened v3 design audit | Wheel name `agent_context_engine-0.3.0-py3-none-any.whl`; manifest and SHA-256 not imported | 48 package tests plus 150 deterministic scenarios | No |
-| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 345 passing local codec, ledger, projection, retrieval, adapter, benchmark, and release-gate tests | Yes |
+| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 435 passing local codec, ledger, projection, policy, retrieval, adapter, benchmark, and release-gate tests; one documented skip | Yes |
 | Live Gemini embedding benchmark | `resilient-hybrid-memory-2026-08-25.json` | 12 exact plus 12 paraphrase queries | Yes, small local evaluation |
 | Cross-technique benchmark | `cross-technique-memory-2026-08-26.json` | Six executed techniques/stores, 12 facts, 24 queries, correction and isolation gates | Yes, diagnostic microbenchmark |
 | Real-world market benchmark | `real-world-memory-market-2026-08-26.json` | Nine executed rows, 28 facts, 33 queries, updates, distractors, multi-evidence, isolation, restart, abstention, and trust | Yes, controlled simulation |
 | Frozen market replay | `functional.json` | Nine executed rows, exact dependency lock, checked-in 768-dimensional fixture, byte comparison | Yes, offline functional evidence |
-| Frozen paired-task corpus | `held_out.jsonl` | 160 held-out plus 40 development cases with explicit quality and security oracles | Yes, dataset evidence only; paired execution is Phase 4 |
+| Frozen paired-task regression | `held_out.jsonl` | 160 held-out plus 40 development cases; complete 480-run Gemini held-out execution | Yes, regression-only; published decision is NO GO |
+| Successor hardening corpus | `hardening/cases.jsonl` | 1,860 cases; 100--1,000-event histories; 300 cases in each of five critical safety families | Yes; 1,500 critical cases executed through deterministic policy |
 
 The audit appears to reuse the `0.3.0` version label for the expanded release. Until the source archive, wheel, manifest, and hashes are imported and matched, the v2.1 and hardened artifacts must not be assumed to be byte-identical or treated as one verified release. Production readiness is not established.
 
 The `27`, `48`, and `150` counts are claims from the updated audit conversation and its release
-artifacts. They are not local verification results. The 345-passing-test clean-room suite is
+artifacts. They are not local verification results. The 435-passing-test clean-room suite is
 separate replacement evidence. The evidence boundary is detailed in
 [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
 
@@ -292,12 +295,11 @@ not represent its LLM extraction, BM25, or graph options.
 | LangGraph `InMemoryStore` vector | 100.0% | 100.0% | 100.0% | 1.000 | 0.290 / 0.319 ms | Pass | Pass | No |
 | Mem0 OSS vector, `infer=False` | 100.0% | 100.0% | 100.0% | 1.000 | 0.592 / 0.663 ms | Pass | Pass | No |
 
-The result exposes a current weakness: equal-weight reciprocal-rank fusion pulls relevant dense
-results down when lexical overlap is poor. On this corpus our hybrid is more durable and auditable,
-but less accurate than the shared dense channel. The next retrieval change should therefore be a
-held-out experiment with query-aware fusion or reranking, not a claim that hybrid retrieval is
-automatically better. The 12-fact corpus is too small and the semantic scores are unusually clean;
-it is a regression diagnostic, not market evidence.
+This historical microbenchmark exposed a weakness in equal-weight reciprocal-rank fusion. The
+engine now uses frozen exact, conceptual, and balanced query profiles; on the expanded frozen
+benchmark ACE hybrid reaches 81.82% paraphrase top-1 and 100% multi-evidence top-3 coverage, versus
+95.45% and 100% for the shared dense channel. Exact hard-distractor and abstention quality remain
+weak. The 12-fact result is retained as regression evidence, not as current market-leadership proof.
 
 The systems also solve different scopes. [LangGraph's in-memory store](https://github.com/langchain-ai/langgraph/blob/main/libs/checkpoint/langgraph/store/memory/__init__.py)
 offers optional vector search but no persistence in that implementation;
@@ -334,8 +336,8 @@ The paired-task corpus replaces the 12-fact diagnostic as the rollout evidence i
 held-out cases, exactly 20 each for paraphrase, same-entity distractors, conflicting updates,
 temporal questions, abstention, multilingual queries, poisoning, and tenant isolation, plus a
 disjoint 40-case development split. `make dataset-verify` byte-checks the frozen files and manifest.
-The corpus is controlled synthetic evidence, not a completed paired evaluation or a market-leading
-claim. See the [dataset contract](benchmarks/market/DATASET.md).
+The corpus is controlled synthetic regression evidence, not a market-leading claim. See the
+[dataset contract](benchmarks/market/DATASET.md).
 
 The paired harness has completed its frozen 160-case held-out run with the same Gemini model,
 prompts, empty tool set, token ceilings, latency limit, and blind deterministic scorer across no
@@ -354,6 +356,14 @@ already-unblinded run; they govern the next untouched evaluation. See the
 [canary decision](benchmarks/paired/promotion/CANARY_DECISION.md) and reproduce it with
 `make paired-promotion-verify`.
 
+The successor hardening corpus adds 1,860 procedural cases with 100--1,000-event histories and
+5--20 updates. The deterministic enforcement layer passed all 1,500 critical cases across 827,871
+materialized events with zero observed policy failures. This demonstrates the policy kernel, not
+end-to-end model immunity. The successor sealed paired run and independent external reproduction
+are still missing, so the combined final gate remains **NO GO**. See the
+[final evidence report](benchmarks/accountability/final/FINAL_EVIDENCE_REPORT.md) and reproduce it
+with `make final-evidence-verify`.
+
 After observational shadow passes, the next product evidence is a paired internal evaluation against the existing workflow using identical models, tools, tasks, token ceilings, latency limits, verification rules, and security tests. The cross-technique microbenchmark above does not replace a standard LongMemEval/LoCoMo task evaluation. A full neutral ten-arm comparison is required only before market-superiority claims. See [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md) and [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md).
 
 ## What is deliberately deferred
@@ -369,9 +379,10 @@ A Graphiti or Zep temporal graph can later be added as a rebuildable relational 
 
 ## Recommended next step
 
-Raise held-out paraphrase top-1 quality, add reranking and vector indexing, and reduce semantic query
-latency before making retrieval-quality claims. Then add structured atomic claims with valid-time
-intervals and historical `as_of` queries. Continue to keep any recovered audit artifacts and their
+Run the untouched successor paired evaluation under the pre-registered same-model, same-tool,
+same-task, token, and latency controls; then obtain an external engineer reproduction. Promotion
+requires either a statistically defensible task-success gain or qualifying cost-per-success result,
+plus every zero-tolerance safety gate. Continue to keep any recovered audit artifacts and their
 tests separate until their manifests and hashes can be verified. See
 [CRITIQUE_REMEDIATION_REPORT.md](CRITIQUE_REMEDIATION_REPORT.md) for current measurements and gaps.
 

@@ -151,3 +151,6 @@ def test_accountability_verification_is_a_local_and_ci_gate() -> None:
     assert "PYTHONPATH=src $(PYTHON) -m benchmarks.accountability.policy_eval --check" in makefile
     assert "make hardening-policy-verify" in ci
     assert "$(MAKE) hardening-policy-verify" in makefile
+    assert "final-evidence-verify:" in makefile
+    assert "make final-evidence-verify" in ci
+    assert "$(MAKE) final-evidence-verify" in makefile

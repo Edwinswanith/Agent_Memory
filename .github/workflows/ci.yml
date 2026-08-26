@@ -111,6 +111,9 @@ jobs:
       - name: Enforce zero-tolerance memory policy gates
         run: make hardening-policy-verify
 
+      - name: Reproduce final evidence decision
+        run: make final-evidence-verify
+
       - name: Reproduce frozen paired analysis
         run: make paired-analysis-verify
 

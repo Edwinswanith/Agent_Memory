@@ -1,0 +1,29 @@
+{
+  "arms": {
+    "agent_context_engine": {
+      "maximum_end_to_end_ms": 5241.303,
+      "provider_cost_usd": null,
+      "task_successes": 2,
+      "total_tokens": 705
+    },
+    "no_memory": {
+      "maximum_end_to_end_ms": 5065.915,
+      "provider_cost_usd": null,
+      "task_successes": 0,
+      "total_tokens": 372
+    },
+    "rolling_summary": {
+      "maximum_end_to_end_ms": 5090.563,
+      "provider_cost_usd": null,
+      "task_successes": 2,
+      "total_tokens": 485
+    }
+  },
+  "cases": 2,
+  "classification": "connectivity_only_non_comparative",
+  "complete": true,
+  "config_sha256": "d8f52b1f28d8b445540cc39ff5827ec71bcc58613009b9ccfd9efe41bcb40999",
+  "model": "gemini-3.5-flash-lite",
+  "runs": 6,
+  "schema_version": "1"
+}
