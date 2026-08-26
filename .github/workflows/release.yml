@@ -27,8 +27,29 @@ jobs:
           fetch-depth: 0
 
       - name: Verify annotated tag signature and release identity
+        env:
+          RELEASE_SIGNING_FINGERPRINT: ${{ vars.RELEASE_SIGNING_FINGERPRINT }}
+          RELEASE_SIGNING_PUBLIC_KEY: ${{ secrets.RELEASE_SIGNING_PUBLIC_KEY }}
         shell: bash
         run: |
+          if [[ -z "$RELEASE_SIGNING_PUBLIC_KEY" || -z "$RELEASE_SIGNING_FINGERPRINT" ]]; then
+            echo "::error::Trusted release signing key and fingerprint are not configured"
+            exit 1
+          fi
+          public_key_count=$(printf '%s\n' "$RELEASE_SIGNING_PUBLIC_KEY" | \
+            gpg --batch --with-colons --import-options show-only --import 2>/dev/null | \
+            awk -F: '$1 == "pub" {count += 1} END {print count + 0}')
+          actual_fingerprint=$(printf '%s\n' "$RELEASE_SIGNING_PUBLIC_KEY" | \
+            gpg --batch --with-colons --import-options show-only --import 2>/dev/null | \
+            awk -F: '$1 == "fpr" {print toupper($10); exit}')
+          expected_fingerprint=$(printf '%s' "$RELEASE_SIGNING_FINGERPRINT" | \
+            tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')
+          if [[ "$public_key_count" != "1" || \
+                "$actual_fingerprint" != "$expected_fingerprint" ]]; then
+            echo "::error::Configured release public key does not match the trusted fingerprint"
+            exit 1
+          fi
+          printf '%s\n' "$RELEASE_SIGNING_PUBLIC_KEY" | gpg --batch --import
           git verify-tag "$GITHUB_REF_NAME"
           python scripts/release_contract.py --tag "$GITHUB_REF_NAME"
 

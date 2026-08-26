@@ -1,0 +1,24 @@
+{
+  "attestation_version": "1",
+  "candidate_commit_sha": "<FULL_COMMIT_SHA>",
+  "candidate_tree_sha": "<FULL_TREE_SHA>",
+  "engineer_identity": "<NAME_AND_VERIFIED_CONTACT>",
+  "environment": {
+    "architecture": "<ARCHITECTURE>",
+    "operating_system": "<OS_AND_VERSION>",
+    "python_runtime": "<PYTHON_VERSION>"
+  },
+  "independent": true,
+  "maintainer_assistance_required": false,
+  "observed_result": {
+    "canary_decision": "NO_GO",
+    "held_out_cases": 160,
+    "held_out_runs": 480,
+    "passing_tests": 345
+  },
+  "reproduction_command": "make external-reproduce",
+  "status": "<PASS_OR_FAIL>",
+  "terminal_log_sha256": "<SHA256>",
+  "timestamp_utc": "<RFC3339>",
+  "unexpected_differences": []
+}

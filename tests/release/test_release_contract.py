@@ -29,3 +29,41 @@ def test_repository_satisfies_alpha_release_contract() -> None:
     assert report.tag == "v0.4.0-alpha.1"
     assert report.license_expression == "Apache-2.0"
     assert report.required_checks == ("Python 3.11", "Python 3.12", "Python 3.13")
+
+
+def test_external_reproduction_handoff_covers_build_evaluation_and_release() -> None:
+    makefile = (REPOSITORY_ROOT / "Makefile").read_text(encoding="utf-8")
+    guide = (
+        REPOSITORY_ROOT / "docs" / "releases" / "0.4.0-alpha.1" / "INDEPENDENT_REPRODUCTION.md"
+    ).read_text(encoding="utf-8")
+    checklist = (
+        REPOSITORY_ROOT / "docs" / "releases" / "0.4.0-alpha.1" / "RELEASE_CHECKLIST.md"
+    ).read_text(encoding="utf-8")
+
+    assert "external-reproduce:" in makefile
+    for command in (
+        "release_contract.py",
+        "benchmark-reproduce",
+        "paired-analysis-verify",
+        "paired-promotion-verify",
+        ".venv/bin/pytest",
+        ".venv/bin/python -m build",
+    ):
+        assert command in makefile
+    assert "make external-reproduce" in guide
+    assert "without maintainer assistance" in guide
+    assert "git verify-tag v0.4.0-alpha.1" in checklist
+    assert "External reproduction" in checklist
+
+
+def test_release_runner_pins_trusted_signing_identity() -> None:
+    workflow = (REPOSITORY_ROOT / ".github" / "workflows" / "release.yml").read_text(
+        encoding="utf-8"
+    )
+
+    assert "RELEASE_SIGNING_PUBLIC_KEY" in workflow
+    assert "RELEASE_SIGNING_FINGERPRINT" in workflow
+    assert "--import-options show-only" in workflow
+    assert '"$actual_fingerprint" != "$expected_fingerprint"' in workflow
+    assert "gpg --batch --import" in workflow
+    assert "git verify-tag" in workflow
