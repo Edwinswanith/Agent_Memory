@@ -20,3 +20,18 @@ make benchmark-live
 
 That output is written under ignored `benchmarks/market/scratch/` and never replaces the frozen
 functional result.
+
+## Frozen task corpus
+
+The paired evaluation corpus is also checked in and deterministically generated:
+
+```bash
+make dataset-verify
+```
+
+The command regenerates the expected bytes in memory, compares both JSONL splits and their
+manifest, then validates every evidence reference and security oracle. The corpus contains 40
+development cases and 160 held-out cases: 20 each for paraphrase, same-entity distractors,
+conflicting updates, temporal questions, abstention, multilingual retrieval, poisoning, and tenant
+isolation. Development and held-out entity keys do not overlap. Held-out outcomes must not be used
+to tune prompts or configurations. See [the dataset contract](DATASET.md).

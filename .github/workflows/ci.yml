@@ -268,4 +268,6 @@ jobs:
           python-version: "3.11.9"
 
       - name: Reproduce frozen functional evidence
-        run: make benchmark-reproduce
+        run: |
+          make benchmark-reproduce
+          make dataset-verify
