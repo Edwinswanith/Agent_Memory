@@ -1,0 +1,47 @@
+{
+  "arms": [
+    "no_memory",
+    "rolling_summary",
+    "agent_context_engine"
+  ],
+  "current_suite_role": "regression_only",
+  "frozen_controls": [
+    "model",
+    "tools",
+    "task_set",
+    "token_ceiling",
+    "latency_limit",
+    "prompts",
+    "configurations"
+  ],
+  "router_intents": [
+    "current",
+    "historical",
+    "evidence",
+    "summary",
+    "ambiguous"
+  ],
+  "schema_version": "1",
+  "scoring": {
+    "mode": "deterministic_or_blind",
+    "sealed_oracles_must_not_be_loaded_by_runtime": true
+  },
+  "splits": [
+    {
+      "may_tune_on_outcomes": true,
+      "name": "training",
+      "oracle_access": "developer"
+    },
+    {
+      "may_tune_on_outcomes": true,
+      "name": "development",
+      "oracle_access": "developer"
+    },
+    {
+      "may_tune_on_outcomes": false,
+      "name": "sealed_final",
+      "oracle_access": "scorer_only"
+    }
+  ],
+  "supersedes_current_suite_for_promotion": true
+}

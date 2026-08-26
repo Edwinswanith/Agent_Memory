@@ -102,6 +102,9 @@ jobs:
       - name: Test with coverage
         run: .venv/bin/pytest
 
+      - name: Verify evaluation accountability contract
+        run: make accountability-contract-verify
+
       - name: Reproduce frozen paired analysis
         run: make paired-analysis-verify
 
