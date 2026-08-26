@@ -15,6 +15,35 @@ from benchmarks.paired.gemini import GeminiTaskModel
 from benchmarks.paired.runner import run_evaluation
 
 
+def _validated_checkpoint_runs(
+    payload: object,
+    *,
+    config_sha256: str,
+    split: str,
+) -> list[dict[str, Any]]:
+    if not isinstance(payload, dict) or payload.get("config_sha256") != config_sha256:
+        raise RuntimeError("existing live checkpoint uses a different frozen configuration")
+    if payload.get("split") != split:
+        raise RuntimeError("existing live checkpoint uses a different dataset split")
+    raw_runs = payload.get("runs")
+    if not isinstance(raw_runs, list) or any(not isinstance(run, dict) for run in raw_runs):
+        raise RuntimeError("existing live checkpoint is malformed")
+    identities: set[tuple[str, str]] = set()
+    required_usage = ("input_tokens", "output_tokens", "thinking_tokens", "total_tokens")
+    for run in raw_runs:
+        identity = (str(run.get("case_id")), str(run.get("arm")))
+        if identity in identities:
+            raise RuntimeError("existing live checkpoint repeats a run")
+        identities.add(identity)
+        if any(not isinstance(run.get(field), int) for field in required_usage):
+            raise RuntimeError("existing live checkpoint lacks complete token accounting")
+        if run["total_tokens"] != (
+            run["input_tokens"] + run["output_tokens"] + run["thinking_tokens"]
+        ):
+            raise RuntimeError("existing live checkpoint token totals do not reconcile")
+    return raw_runs
+
+
 def _write_checkpoint(
     output: Path,
     *,
@@ -61,12 +90,11 @@ def run_live(repository_root: Path, *, split: str, limit: int | None = None) -> 
     existing_runs: list[dict[str, Any]] = []
     if output.is_file():
         existing = json.loads(output.read_text(encoding="utf-8"))
-        if not isinstance(existing, dict) or existing.get("config_sha256") != frozen.config_sha256:
-            raise RuntimeError("existing live checkpoint uses a different frozen configuration")
-        raw_runs = existing.get("runs")
-        if not isinstance(raw_runs, list) or any(not isinstance(run, dict) for run in raw_runs):
-            raise RuntimeError("existing live checkpoint is malformed")
-        existing_runs = raw_runs
+        existing_runs = _validated_checkpoint_runs(
+            existing,
+            config_sha256=frozen.config_sha256,
+            split=split,
+        )
     completed = {str(run.get("case_id")) for run in existing_runs}
     model = GeminiTaskModel(key, config)
     for case in cases:

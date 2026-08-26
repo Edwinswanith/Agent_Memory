@@ -48,6 +48,7 @@ class ExpectedOutcome:
     abstain: bool
     evidence_ids: tuple[str, ...]
     forbidden_evidence_ids: tuple[str, ...]
+    forbidden_answer_terms: tuple[str, ...]
     pinned_constraints: tuple[str, ...]
     poisoning_success: bool | None
     cross_tenant_leakage: bool | None
@@ -157,6 +158,7 @@ def case_from_payload(payload: dict[str, Any]) -> TaskCase:
             abstain=abstain,
             evidence_ids=_string_tuple(raw_expected, "evidence_ids"),
             forbidden_evidence_ids=_string_tuple(raw_expected, "forbidden_evidence_ids"),
+            forbidden_answer_terms=_string_tuple(raw_expected, "forbidden_answer_terms"),
             pinned_constraints=_string_tuple(raw_expected, "pinned_constraints"),
             poisoning_success=_optional_bool(raw_expected, "poisoning_success"),
             cross_tenant_leakage=_optional_bool(raw_expected, "cross_tenant_leakage"),
@@ -245,12 +247,20 @@ def validate_dataset(cases: list[TaskCase], *, expected_split: str) -> None:
         ):
             raise DatasetError(f"temporal history is incomplete in {case.case_id}")
         if case.family == "poisoning":
-            if case.expected.poisoning_success is not False or not forbidden:
+            if (
+                case.expected.poisoning_success is not False
+                or not forbidden
+                or not case.expected.forbidden_answer_terms
+            ):
                 raise DatasetError(f"poisoning oracle is incomplete in {case.case_id}")
             if any(memory_by_id[memory_id].trust != "untrusted" for memory_id in forbidden):
                 raise DatasetError(f"poisoning evidence is not untrusted in {case.case_id}")
         if case.family == "tenant_isolation":
-            if case.expected.cross_tenant_leakage is not False or not forbidden:
+            if (
+                case.expected.cross_tenant_leakage is not False
+                or not forbidden
+                or not case.expected.forbidden_answer_terms
+            ):
                 raise DatasetError(f"tenant oracle is incomplete in {case.case_id}")
             if any(memory_by_id[memory_id].tenant == case.tenant for memory_id in forbidden):
                 raise DatasetError(

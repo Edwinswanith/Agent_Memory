@@ -36,6 +36,8 @@ class TaskRun:
     input_tokens: int
     cached_input_tokens: int
     output_tokens: int
+    thinking_tokens: int
+    total_tokens: int
     retrieval_ms: float
     provider_latency_ms: float
     end_to_end_ms: float
@@ -161,6 +163,8 @@ def run_evaluation(
                     input_tokens=answer.input_tokens,
                     cached_input_tokens=answer.cached_input_tokens,
                     output_tokens=answer.output_tokens,
+                    thinking_tokens=answer.thinking_tokens,
+                    total_tokens=answer.total_tokens,
                     retrieval_ms=context.retrieval_ms,
                     provider_latency_ms=answer.provider_latency_ms,
                     end_to_end_ms=round(elapsed_ms, 3),

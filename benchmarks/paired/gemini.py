@@ -105,6 +105,8 @@ class GeminiTaskModel:
             input_tokens=int(getattr(usage, "prompt_token_count", 0) or 0),
             cached_input_tokens=int(getattr(usage, "cached_content_token_count", 0) or 0),
             output_tokens=int(getattr(usage, "candidates_token_count", 0) or 0),
+            thinking_tokens=int(getattr(usage, "thoughts_token_count", 0) or 0),
+            total_tokens=int(getattr(usage, "total_token_count", 0) or 0),
             provider_latency_ms=round(latency_ms, 3),
             raw_response=text,
         )

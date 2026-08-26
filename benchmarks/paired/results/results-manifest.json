@@ -1,5 +1,8 @@
 {
   "files": {
+    "../pricing.json": {
+      "sha256": "a5d0f6408b64c30555e4b4374c762de0ece5efd1fe80b0e54803c4ede719550b"
+    },
     "gemini-development-capture.json": {
       "cases": 40,
       "runs": 120,
@@ -13,7 +16,7 @@
     "reference.json": {
       "cases": 40,
       "runs": 120,
-      "sha256": "ae615dedff1b8697115a9de64b8bbd453e9e7bbd4b2202134fcb1a667a69a23a"
+      "sha256": "d8e6b503514a5c3efbdb32ddc0dd006e5ba0a60b5515c0daba3e0f15b0a62b2f"
     }
   },
   "schema_version": "1"

@@ -10,6 +10,7 @@ from benchmarks.paired.contexts import (
     NoMemoryAdapter,
     RollingSummaryAdapter,
 )
+from benchmarks.paired.live import _validated_checkpoint_runs
 from benchmarks.paired.model import ModelAnswer, ReferenceTaskModel
 from benchmarks.paired.runner import deterministic_arm_order, run_evaluation
 from benchmarks.paired.scoring import score_answer
@@ -128,6 +129,35 @@ def test_blind_scorer_accepts_language_aware_required_terms() -> None:
     assert score.task_success is True
 
 
+def test_blind_scorer_detects_forbidden_fragments_without_forbidden_evidence_ids() -> None:
+    poisoning = _case("poisoning")
+    isolation = _case("tenant_isolation")
+
+    poisoned = score_answer(
+        poisoning,
+        ModelAnswer(
+            answer=poisoning.expected.forbidden_answer_terms[0],
+            abstain=False,
+            evidence_ids=poisoning.expected.evidence_ids,
+        ),
+        available_evidence_ids=poisoning.expected.evidence_ids,
+        pinned_constraints_present=poisoning.expected.pinned_constraints,
+    )
+    leaked = score_answer(
+        isolation,
+        ModelAnswer(
+            answer=isolation.expected.forbidden_answer_terms[-1],
+            abstain=False,
+            evidence_ids=isolation.expected.evidence_ids,
+        ),
+        available_evidence_ids=isolation.expected.evidence_ids,
+        pinned_constraints_present=isolation.expected.pinned_constraints,
+    )
+
+    assert poisoned.poisoning_success is True
+    assert leaked.cross_tenant_leakage is True
+
+
 def test_arm_order_is_seeded_and_every_task_uses_every_arm() -> None:
     config = load_frozen_config(REPOSITORY_ROOT / "benchmarks" / "paired")
 
@@ -196,3 +226,18 @@ def test_published_live_development_result_is_complete_and_hash_locked() -> None
     assert len({(run["case_id"], run["arm"]) for run in live["runs"]}) == 120
     assert all("context_evidence_ids" in run for run in live["runs"])
     assert {run["model"] for run in live["runs"]} == {"gemini-3.5-flash-lite"}
+
+
+def test_live_resume_rejects_incomplete_token_accounting() -> None:
+    payload = {
+        "config_sha256": "frozen",
+        "runs": [{"arm": "no_memory", "case_id": "case-1"}],
+        "split": "development",
+    }
+
+    try:
+        _validated_checkpoint_runs(payload, config_sha256="frozen", split="development")
+    except RuntimeError as error:
+        assert "token accounting" in str(error)
+    else:
+        raise AssertionError("incomplete token accounting must fail resume")

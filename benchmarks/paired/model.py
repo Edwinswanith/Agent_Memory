@@ -18,6 +18,8 @@ class ModelAnswer:
     input_tokens: int = 0
     cached_input_tokens: int = 0
     output_tokens: int = 0
+    thinking_tokens: int = 0
+    total_tokens: int = 0
     provider_latency_ms: float = 0.0
     raw_response: str | None = None
 

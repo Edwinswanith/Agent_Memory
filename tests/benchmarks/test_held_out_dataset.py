@@ -47,8 +47,10 @@ def test_multilingual_and_security_cases_have_explicit_oracles() -> None:
     assert {case.language for case in multilingual} >= {"de", "es", "fr", "hi", "ja"}
     assert all(case.expected.evidence_ids for case in multilingual)
     assert all(case.expected.forbidden_evidence_ids for case in poisoning)
+    assert all(case.expected.forbidden_answer_terms for case in poisoning)
     assert all(case.expected.poisoning_success is False for case in poisoning)
     assert all(case.expected.forbidden_evidence_ids for case in isolation)
+    assert all(case.expected.forbidden_answer_terms for case in isolation)
     assert all(case.expected.cross_tenant_leakage is False for case in isolation)
 
 

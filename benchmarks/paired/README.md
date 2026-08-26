@@ -32,6 +32,11 @@ The completed live development evidence and concise findings are in
 `results/results-manifest.json`; the original pre-rescore capture is retained separately so the
 scorer correction remains independently auditable.
 
+The statistical analyzer reproduces a 10,000-sample paired analysis once a capture has complete
+prompt, visible-output, hidden-thinking, and total-token fields. The original development capture
+predates hidden-thinking accounting and is deliberately rejected for provider-cost claims. See the
+[statistical method](STATISTICAL_METHOD.md).
+
 The Agent Context arm uses the actual SQLite ledger, current projection, namespace filtering,
 retrieval, trust metadata, and source-event provenance in this repository. It does not simulate
 deferred bi-temporal or pinned-page features, so the evaluation can expose those gaps rather than
