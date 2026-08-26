@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Signed alpha release
+    needs: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - name: Check out signed tag
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+
+      - name: Verify annotated tag signature and release identity
+        shell: bash
+        run: |
+          git verify-tag "$GITHUB_REF_NAME"
+          python scripts/release_contract.py --tag "$GITHUB_REF_NAME"
+
+      - name: Download Python 3.11 release artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: agent-context-engine-3.11-${{ github.sha }}
+          path: release-dist
+
+      - name: Attest release distributions
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-path: |
+            release-dist/*.whl
+            release-dist/*.tar.gz
+            release-dist/artifact-manifest.json
+            release-dist/validation-manifest.json
+
+      - name: Publish immutable prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --prerelease \
+            --generate-notes \
+            --title "Agent Context Engine $GITHUB_REF_NAME" \
+            release-dist/*.whl \
+            release-dist/*.tar.gz \
+            release-dist/artifact-manifest.json \
+            release-dist/validation-manifest.json

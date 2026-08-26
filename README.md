@@ -7,7 +7,7 @@ The central rule is:
 > State is not memory. Memory is not prompt context. Retrieval is not truth.
 
 This repository contains the architecture specifications and a clean-room Python implementation.
-Package `0.4.0.dev0` implements the versioned canonical event envelope, deterministic serialization
+Package `0.4.0a1` implements the versioned canonical event envelope, deterministic serialization
 and hashing, a namespace/epoch-scoped SQLite ledger, trusted append context, deterministic current
 memory projection, correction and logical forgetting, incremental projection catch-up, projection
 quarantine, namespace-scoped FTS5 retrieval, optional semantic/RRF retrieval, provenance, bounded
@@ -24,7 +24,7 @@ production persistence remain to be implemented.
 |---|---|---|---|
 | v2.1 reference audit | Agent Context Engine package `0.3.0` | 27 package tests | No |
 | Hardened v3 design audit | Wheel name `agent_context_engine-0.3.0-py3-none-any.whl`; manifest and SHA-256 not imported | 48 package tests plus 150 deterministic scenarios | No |
-| Clean-room memory slice | `agent-context-engine` `0.4.0.dev0` | 298 passing local codec, ledger, projection, retrieval, adapter, and release-gate tests | Yes |
+| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 298 passing local codec, ledger, projection, retrieval, adapter, and release-gate tests | Yes |
 | Live Gemini embedding benchmark | `resilient-hybrid-memory-2026-08-25.json` | 12 exact plus 12 paraphrase queries | Yes, small local evaluation |
 | Cross-technique benchmark | `cross-technique-memory-2026-08-26.json` | Six executed techniques/stores, 12 facts, 24 queries, correction and isolation gates | Yes, diagnostic microbenchmark |
 | Real-world market benchmark | `real-world-memory-market-2026-08-26.json` | Nine executed rows, 28 facts, 33 queries, updates, distractors, multi-evidence, isolation, restart, abstention, and trust | Yes, controlled simulation |
@@ -345,6 +345,10 @@ tests separate until their manifests and hashes can be verified. See
 
 The gated engineering sequence, ownership model, milestones, and promotion criteria are defined in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
+
 ## Documentation map
 
 - [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md): design evolution, hardening decisions, residual risks, and deployment gates.
@@ -360,6 +364,7 @@ The gated engineering sequence, ownership model, milestones, and promotion crite
 - [SECURITY.md](SECURITY.md): threat model and required controls.
 - [MIGRATION_FROM_V1.md](MIGRATION_FROM_V1.md): safe migration from earlier memory designs.
 - [RESEARCH_REFERENCES.md](RESEARCH_REFERENCES.md): research and repository ideas mapped to design choices.
+- [CONTRIBUTING.md](CONTRIBUTING.md): frozen development environment, quality gates, and release rules.
 - [docs/adr/artifact-lineage.md](docs/adr/artifact-lineage.md): clean-room version and evidence boundary.
 - [docs/adr/canonical-event-ledger.md](docs/adr/canonical-event-ledger.md): frozen version-1 event bytes, hashes, scope, and idempotency contract.
 - [docs/adr/ledger-deletion-integrity.md](docs/adr/ledger-deletion-integrity.md): deletion-only chain-epoch transition protocol.

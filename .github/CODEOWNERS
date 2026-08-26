@@ -1,0 +1,6 @@
+# Release, security, and evidence changes require an explicit owner review.
+* @Edwinswanith
+
+/.github/ @Edwinswanith
+/benchmarks/ @Edwinswanith
+/src/agent_context_engine/ @Edwinswanith
