@@ -3,22 +3,36 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import RLock
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
+from agent_context_engine.codec import GENESIS_HASH
 from agent_context_engine.domain import EventEnvelope, StoredEvent
-from agent_context_engine.errors import IdempotencyConflictError, MemoryNotFoundError
+from agent_context_engine.errors import (
+    IdempotencyConflictError,
+    IntegrityLocation,
+    IntegrityReason,
+    LedgerIntegrityError,
+    MemoryNotFoundError,
+    ProjectionError,
+)
+from agent_context_engine.memory.embedding import EmbeddingProvider
 from agent_context_engine.memory.model import (
     AppendContext,
     CompiledContext,
     MemoryRecord,
     MemorySearchResult,
+    MemoryTrust,
     _identifier,
 )
-from agent_context_engine.memory.sqlite_projection import SQLiteMemoryProjection
+from agent_context_engine.memory.sqlite_projection import (
+    QuarantinedProjectionEvent,
+    SQLiteMemoryProjection,
+)
 from agent_context_engine.store import SQLiteEventLedger
 
 
@@ -32,18 +46,22 @@ class SQLiteMemoryEngine:
         *,
         append_context: AppendContext,
         epoch_id: str = "epoch-1",
+        embedder: EmbeddingProvider | None = None,
     ) -> None:
         if not isinstance(append_context, AppendContext):
             raise TypeError("append_context must be an AppendContext")
         if Path(ledger_path).resolve() == Path(projection_path).resolve():
             raise ValueError("ledger_path and projection_path must be different")
         self._context = append_context
+        self._embedder = embedder
+        self._validate_embedder()
         self._lock = RLock()
         self._closed = False
+        self._projection_lag = False
         self._ledger = SQLiteEventLedger(ledger_path, epoch_id=epoch_id)
         try:
             self._projection = SQLiteMemoryProjection(projection_path)
-            self.rebuild()
+            self.synchronize()
         except BaseException:
             self._ledger.close()
             self._closed = True
@@ -70,13 +88,21 @@ class SQLiteMemoryEngine:
                 )
             )
         )
-        return self._write(
-            "memory.observed",
-            resolved_memory,
-            text,
-            operation_id=resolved_operation,
-            event_time=event_time,
-        )
+        with self._lock:
+            self._require_open()
+            self._synchronize()
+            event_type = (
+                "memory.corrected"
+                if self._projection.current(self.namespace, resolved_memory) is not None
+                else "memory.observed"
+            )
+            return self._write(
+                event_type,
+                resolved_memory,
+                text,
+                operation_id=resolved_operation,
+                event_time=event_time,
+            )
 
     def correct(
         self,
@@ -88,15 +114,18 @@ class SQLiteMemoryEngine:
     ) -> MemoryRecord:
         """Append a correction and replace only the derived current value."""
 
-        if self._projection.current(self.namespace, memory_id) is None:
-            raise MemoryNotFoundError()
-        return self._write(
-            "memory.corrected",
-            memory_id,
-            text,
-            operation_id=operation_id or str(uuid4()),
-            event_time=event_time,
-        )
+        with self._lock:
+            self._require_open()
+            self._synchronize()
+            if self._projection.current(self.namespace, memory_id) is None:
+                raise MemoryNotFoundError()
+            return self._write(
+                "memory.corrected",
+                memory_id,
+                text,
+                operation_id=operation_id or str(uuid4()),
+                event_time=event_time,
+            )
 
     def forget(
         self,
@@ -107,23 +136,34 @@ class SQLiteMemoryEngine:
     ) -> MemoryRecord:
         """Append a logical tombstone while retaining immutable history."""
 
-        current = self._projection.current(self.namespace, memory_id)
-        if current is None:
-            raise MemoryNotFoundError()
-        return self._write(
-            "memory.forgotten",
-            memory_id,
-            current.text,
-            operation_id=operation_id or str(uuid4()),
-            event_time=event_time,
-        )
+        with self._lock:
+            self._require_open()
+            self._synchronize()
+            current = self._projection.current(self.namespace, memory_id)
+            if current is None:
+                raise MemoryNotFoundError()
+            return self._write(
+                "memory.forgotten",
+                memory_id,
+                current.text,
+                operation_id=operation_id or str(uuid4()),
+                event_time=event_time,
+            )
 
     def search(self, query: str, *, top_k: int = 5) -> tuple[MemorySearchResult, ...]:
         """Search active memory records inside the authenticated namespace."""
 
         if not isinstance(top_k, int) or isinstance(top_k, bool) or not 1 <= top_k <= 100:
             raise ValueError("top_k must be an integer from 1 through 100")
-        return self._projection.search(self.namespace, query, top_k=top_k)
+        with self._lock:
+            self._require_open()
+            self._synchronize()
+            return self._projection.search(
+                self.namespace,
+                query,
+                top_k=top_k,
+                semantic_vector=self._semantic_vector(query, query=True),
+            )
 
     def compile_context(
         self,
@@ -193,11 +233,36 @@ class SQLiteMemoryEngine:
         with self._lock:
             self._require_open()
             events = tuple(self._ledger.replay(namespace=self.namespace))
-            self._projection.rebuild(self.namespace, events)
+            self._projection.rebuild(
+                self.namespace,
+                events,
+                semantic_vectors=self._semantic_vectors(events),
+            )
+
+    def synchronize(self) -> int:
+        """Apply only canonical events after the projection checkpoint."""
+
+        with self._lock:
+            self._require_open()
+            return self._synchronize()
+
+    def quarantined_events(self) -> tuple[QuarantinedProjectionEvent, ...]:
+        """Return canonical events skipped by the disposable current-memory view."""
+
+        with self._lock:
+            self._require_open()
+            self._synchronize()
+            return self._projection.quarantined(self.namespace)
 
     @property
     def namespace(self) -> str:
         return self._context.scope.namespace
+
+    @property
+    def projection_lagging(self) -> bool:
+        """Report whether the last committed write could not update its projection."""
+
+        return self._projection_lag
 
     def close(self) -> None:
         """Close the projection and canonical ledger."""
@@ -258,10 +323,97 @@ class SQLiteMemoryEngine:
                 if not _same_memory_operation(existing, event):
                     raise
                 stored = existing
-            record = self._projection.apply(stored)
-        if record is None:  # pragma: no cover - only memory events are emitted above
-            raise MemoryNotFoundError()
-        return record
+            try:
+                self._synchronize()
+            except ProjectionError:
+                self._projection_lag = True
+                return _record_from_stored(stored)
+            self._projection_lag = False
+            return _record_from_stored(stored)
+
+    def _synchronize(self) -> int:
+        checkpoint = self._projection.checkpoint(self.namespace)
+        after_position = 0 if checkpoint is None else checkpoint.position
+        previous_hash = GENESIS_HASH if checkpoint is None else checkpoint.event_hash
+        try:
+            if checkpoint is not None and checkpoint.epoch_id != self._ledger.epoch_id:
+                raise LedgerIntegrityError(
+                    IntegrityReason.HEAD_MISMATCH,
+                    IntegrityLocation(self.namespace, self._ledger.epoch_id),
+                    "projection checkpoint belongs to another epoch",
+                )
+            events = self._ledger.replay_from(
+                namespace=self.namespace,
+                after_position=after_position,
+                previous_hash=previous_hash,
+            )
+        except LedgerIntegrityError:
+            events = tuple(self._ledger.replay(namespace=self.namespace))
+            self._projection.rebuild(
+                self.namespace,
+                events,
+                semantic_vectors=self._semantic_vectors(events),
+            )
+            self._projection_lag = False
+            return len(events)
+        self._projection.apply_many(
+            events,
+            semantic_vectors=self._semantic_vectors(events),
+        )
+        self._projection_lag = False
+        return len(events)
+
+    def _validate_embedder(self) -> None:
+        if self._embedder is None:
+            return
+        _identifier(self._embedder.model_id, field="embedder.model_id")
+        dimensions = self._embedder.dimensions
+        if not isinstance(dimensions, int) or isinstance(dimensions, bool) or dimensions <= 0:
+            raise ValueError("embedder.dimensions must be a positive integer")
+
+    def _semantic_vectors(
+        self,
+        events: tuple[StoredEvent, ...],
+    ) -> dict[str, tuple[str, tuple[float, ...]]]:
+        vectors: dict[str, tuple[str, tuple[float, ...]]] = {}
+        for event in events:
+            if event.event_type not in {"memory.observed", "memory.corrected"}:
+                continue
+            if not isinstance(event.content, Mapping):
+                continue
+            text = event.content.get("text")
+            if not isinstance(text, str):
+                continue
+            vector = self._semantic_vector(text, query=False)
+            if vector is not None:
+                vectors[event.event_hash] = vector
+        return vectors
+
+    def _semantic_vector(
+        self,
+        text: str,
+        *,
+        query: bool,
+    ) -> tuple[str, tuple[float, ...]] | None:
+        if self._embedder is None:
+            return None
+        try:
+            raw = tuple(
+                self._embedder.embed_query(text) if query else self._embedder.embed_document(text)
+            )
+            if len(raw) != self._embedder.dimensions or any(
+                isinstance(value, bool) for value in raw
+            ):
+                return None
+            values = tuple(float(value) for value in raw)
+        except Exception:
+            return None
+        if not all(math.isfinite(value) for value in values):
+            return None
+        norm = math.sqrt(sum(value * value for value in values))
+        if norm <= 0.0:
+            return None
+        return self._embedder.model_id, tuple(value / norm for value in values)
 
     def _require_open(self) -> None:
         if self._closed:
@@ -292,12 +444,42 @@ def _render_context(payload: dict[str, object]) -> str:
 def _same_memory_operation(stored: StoredEvent, requested: EventEnvelope) -> bool:
     """Compare caller-controlled operation semantics while preserving receipt timestamps."""
 
+    same_write_kind = stored.event_type == requested.event_type or {
+        stored.event_type,
+        requested.event_type,
+    } == {"memory.observed", "memory.corrected"}
     return (
         stored.id == requested.id
         and stored.namespace == requested.namespace
-        and stored.event_type == requested.event_type
+        and same_write_kind
         and stored.actor_id == requested.actor_id
         and stored.content == requested.content
         and stored.source_type is requested.source_type
         and stored.metadata == requested.metadata
+    )
+
+
+def _record_from_stored(event: StoredEvent) -> MemoryRecord:
+    content = event.content
+    if not isinstance(content, Mapping):  # pragma: no cover - engine emits mappings
+        raise MemoryNotFoundError()
+    memory_id = content.get("memory_id")
+    text = content.get("text")
+    trust = event.metadata.get("trust")
+    if not isinstance(memory_id, str) or not isinstance(text, str) or not isinstance(trust, str):
+        raise MemoryNotFoundError()
+    return MemoryRecord(
+        namespace=event.namespace,
+        memory_id=memory_id,
+        text=text,
+        active=event.event_type != "memory.forgotten",
+        source_event_id=event.id,
+        source_event_hash=event.event_hash,
+        epoch_id=event.epoch_id,
+        ledger_position=event.position,
+        actor_id=event.actor_id,
+        source_type=event.source_type,
+        trust=MemoryTrust(trust),
+        event_time=event.event_time,
+        transaction_time=event.transaction_time,
     )

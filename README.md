@@ -9,12 +9,13 @@ The central rule is:
 This repository contains the architecture specifications and a clean-room Python implementation.
 Package `0.4.0.dev0` implements the versioned canonical event envelope, deterministic serialization
 and hashing, a namespace/epoch-scoped SQLite ledger, trusted append context, deterministic current
-memory projection, correction and logical forgetting, namespace-scoped FTS5 retrieval, provenance,
-bounded context output, verified replay, and tamper detection.
+memory projection, correction and logical forgetting, incremental projection catch-up, projection
+quarantine, namespace-scoped FTS5 retrieval, optional semantic/RRF retrieval, provenance, bounded
+context output, a tool-calling adapter, verified replay, and tamper detection.
 
 This is not the missing audited `0.3.0` source release and does not reproduce the audit-reported 48
-tests or 150 scenarios. Exact bi-temporal state, semantic/hybrid retrieval, execution branches,
-skills, provider-tokenizer optimization, framework adapters, standard memory benchmarks, and
+tests or 150 scenarios. Exact bi-temporal state, execution branches, skills, provider-tokenizer
+optimization, framework-specific adapters, standard memory benchmarks, ANN retrieval, and
 production persistence remain to be implemented.
 
 ## Repository status
@@ -23,13 +24,14 @@ production persistence remain to be implemented.
 |---|---|---|---|
 | v2.1 reference audit | Agent Context Engine package `0.3.0` | 27 package tests | No |
 | Hardened v3 design audit | Wheel name `agent_context_engine-0.3.0-py3-none-any.whl`; manifest and SHA-256 not imported | 48 package tests plus 150 deterministic scenarios | No |
-| Clean-room memory slice | `agent-context-engine` `0.4.0.dev0` | 263 passing local codec, ledger, projection, retrieval, and release-gate tests | Yes |
-| Neutral live-model benchmark | No artifact | Not run | No |
+| Clean-room memory slice | `agent-context-engine` `0.4.0.dev0` | 298 passing local codec, ledger, projection, retrieval, adapter, and release-gate tests | Yes |
+| Live Gemini embedding benchmark | `resilient-hybrid-memory-2026-08-25.json` | 12 exact plus 12 paraphrase queries | Yes, small local evaluation |
+| Cross-technique benchmark | `cross-technique-memory-2026-08-26.json` | Six executed techniques/stores, 12 facts, 24 queries, correction and isolation gates | Yes, diagnostic microbenchmark |
 
 The audit appears to reuse the `0.3.0` version label for the expanded release. Until the source archive, wheel, manifest, and hashes are imported and matched, the v2.1 and hardened artifacts must not be assumed to be byte-identical or treated as one verified release. Production readiness is not established.
 
 The `27`, `48`, and `150` counts are claims from the updated audit conversation and its release
-artifacts. They are not local verification results. The 263-passing-test clean-room suite is
+artifacts. They are not local verification results. The 298-passing-test clean-room suite is
 separate replacement evidence. The evidence boundary is detailed in
 [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
 
@@ -50,7 +52,8 @@ tables exist. Once any required object exists, all three required tables must ma
 first-slice `STRICT` schema and its conflict, uniqueness, position, collation, and rowid semantics.
 Fresh-database initialization is serialized in a write transaction, and transient SQLite
 `BUSY`/`LOCKED` outcomes while enabling WAL mode are retried within the configured 30-second busy
-deadline. The schema is revalidated inside every read and write transaction. Partial schemas, triggers on
+deadline. The exact schema is cached by SQLite `schema_version` and revalidated after schema DDL
+changes. Partial schemas, triggers on
 required tables, foreign keys, extra columns, and altered constraints are rejected without an
 automatic migration; additional non-unique performance indexes are allowed. Use a future,
 explicitly versioned migration rather than editing these tables in place.
@@ -131,6 +134,11 @@ with SQLiteMemoryEngine(
     results = memory.search("What display theme does Ada prefer?", top_k=5)
     context = memory.compile_context("Ada display theme", max_chars=2_000)
 ```
+
+Pass `GeminiEmbeddingProvider(os.environ["GEMINI_API_KEY"])` as `embedder=` to enable the optional
+hybrid channel. The API key is not loaded implicitly. `ToolCallingMemoryAdapter(memory)` exposes
+framework-neutral `remember`, `search`, and bounded-context tool definitions while keeping scope
+and authority outside model arguments.
 
 `SQLiteEventLedger.append` remains a low-level trusted storage boundary. Application code should
 construct `IdentityScope` and `AppendContext` from authenticated harness state and use
@@ -264,7 +272,48 @@ The expanded audit reports:
 
 This demonstrates internal mechanics under the reported deterministic suite. It does not prove superiority over Mem0, Hindsight, Zep or Graphiti, Letta, LangMem, or framework-native memory systems.
 
-After observational shadow passes, the next product evidence is a paired internal evaluation against the existing workflow using identical models, tools, tasks, token ceilings, latency limits, verification rules, and security tests. A full neutral ten-arm comparison is required only before market-superiority claims. See [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md) and [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md).
+### Cross-technique retrieval benchmark
+
+On 2026-08-26, the same 12 facts, exact/paraphrase queries, top-3 budget, and cached
+`gemini-embedding-2` vectors were used across six executed techniques. Network embedding time was
+excluded from retrieval latency. LangGraph `1.0.9` and Mem0 `2.0.19` were installed in an isolated,
+pinned environment; Mem0 ran with extraction disabled and local vector storage, so this row does
+not represent its LLM extraction, BM25, or graph options.
+
+| Executed system | Exact top-1 | Paraphrase top-1 | Paraphrase top-3 | Paraphrase MRR | Cached retrieval median / p95 | Correction | Isolation | Canonical audit |
+|---|---:|---:|---:|---:|---:|---|---|---|
+| JSON token overlap | 100.0% | 33.3% | 33.3% | 0.333 | 0.068 / 0.102 ms | Pass | Pass | No |
+| Dense cosine reference | 100.0% | 100.0% | 100.0% | 1.000 | 0.639 / 1.148 ms | Pass | Pass | No |
+| Agent Context Engine lexical | 100.0% | 33.3% | 33.3% | 0.333 | 0.232 / 0.341 ms | Pass | Pass | Yes |
+| Agent Context Engine hybrid RRF | 100.0% | 41.7% | 75.0% | 0.569 | 1.068 / 1.182 ms | Pass | Pass | Yes |
+| LangGraph `InMemoryStore` vector | 100.0% | 100.0% | 100.0% | 1.000 | 0.290 / 0.319 ms | Pass | Pass | No |
+| Mem0 OSS vector, `infer=False` | 100.0% | 100.0% | 100.0% | 1.000 | 0.592 / 0.663 ms | Pass | Pass | No |
+
+The result exposes a current weakness: equal-weight reciprocal-rank fusion pulls relevant dense
+results down when lexical overlap is poor. On this corpus our hybrid is more durable and auditable,
+but less accurate than the shared dense channel. The next retrieval change should therefore be a
+held-out experiment with query-aware fusion or reranking, not a claim that hybrid retrieval is
+automatically better. The 12-fact corpus is too small and the semantic scores are unusually clean;
+it is a regression diagnostic, not market evidence.
+
+The systems also solve different scopes. [LangGraph's in-memory store](https://github.com/langchain-ai/langgraph/blob/main/libs/checkpoint/langgraph/store/memory/__init__.py)
+offers optional vector search but no persistence in that implementation;
+[Mem0](https://github.com/mem0ai/mem0/blob/main/docs/core-concepts/how-it-works.mdx) normally adds
+LLM fact extraction and scoped memory; [Graphiti](https://github.com/getzep/graphiti) focuses on a
+temporally aware knowledge graph; [Hindsight](https://github.com/vectorize-io/hindsight) combines
+dense, sparse, entity, and temporal recall with reflection; and
+[Cognee](https://github.com/topoteretes/cognee/blob/main/cognee/skill.md),
+[Letta](https://github.com/letta-ai/letta/blob/main/letta/schemas/memory.py), and
+[LangMem](https://github.com/langchain-ai/langmem) add other graph, core/archival, or extraction and
+consolidation layers. They are architecture comparisons here, not measured rows, because their
+full stacks require additional services and/or LLM extraction.
+
+The reproducible protocol, per-query ranks, constraints, and improvement decisions are in
+[CROSS_TECHNIQUE_BENCHMARK_REPORT.md](CROSS_TECHNIQUE_BENCHMARK_REPORT.md). The machine-readable
+summary is
+[cross-technique-memory-2026-08-26.json](.Codex/evals/results/cross-technique-memory-2026-08-26.json).
+
+After observational shadow passes, the next product evidence is a paired internal evaluation against the existing workflow using identical models, tools, tasks, token ceilings, latency limits, verification rules, and security tests. The cross-technique microbenchmark above does not replace a standard LongMemEval/LoCoMo task evaluation. A full neutral ten-arm comparison is required only before market-superiority claims. See [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md) and [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md).
 
 ## What is deliberately deferred
 
@@ -272,18 +321,18 @@ After observational shadow passes, the next product evidence is a paired interna
 - Adaptive exploration for high-risk tasks.
 - Automatic high-risk skill activation.
 - A global shared memory pool for every agent.
-- Simultaneous use of multiple competing memory systems during evaluation.
+- Simultaneous use of multiple competing memory systems in a production agent; isolated benchmark comparisons are permitted.
 - Claims of production or market leadership based only on structural tests.
 
 A Graphiti or Zep temporal graph can later be added as a rebuildable relational projection when measured multi-hop failures justify it.
 
 ## Recommended next step
 
-Add structured atomic claims with valid-time intervals and historical `as_of` queries, then add a
-pluggable semantic/vector channel fused with the existing lexical results. Close the crash gap
-between ledger append and projection update with automatic checkpoint catch-up and lag telemetry
-before service deployment. Continue to keep any recovered audit artifacts and their tests separate
-until their manifests and hashes can be verified.
+Raise held-out paraphrase top-1 quality, add reranking and vector indexing, and reduce semantic query
+latency before making retrieval-quality claims. Then add structured atomic claims with valid-time
+intervals and historical `as_of` queries. Continue to keep any recovered audit artifacts and their
+tests separate until their manifests and hashes can be verified. See
+[CRITIQUE_REMEDIATION_REPORT.md](CRITIQUE_REMEDIATION_REPORT.md) for current measurements and gaps.
 
 The gated engineering sequence, ownership model, milestones, and promotion criteria are defined in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
@@ -295,6 +344,7 @@ The gated engineering sequence, ownership model, milestones, and promotion crite
 - [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md): trusted-harness lifecycle and staged integration.
 - [FRAMEWORK_ADAPTER_SPEC.md](FRAMEWORK_ADAPTER_SPEC.md): framework and provider separation.
 - [VALIDATION_REPORT.md](VALIDATION_REPORT.md): reported test evidence, discovered failures, and unproven claims.
+- [CROSS_TECHNIQUE_BENCHMARK_REPORT.md](CROSS_TECHNIQUE_BENCHMARK_REPORT.md): controlled retrieval comparison, capability analysis, and prioritized improvements.
 - [USE_CASE_CATALOGUE.md](USE_CASE_CATALOGUE.md): the 50 use cases and three deterministic scenario families.
 - [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md): observational-shadow, paired-evaluation, canary, and neutral-benchmark gates.
 - [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md): neutral comparison against leading systems.

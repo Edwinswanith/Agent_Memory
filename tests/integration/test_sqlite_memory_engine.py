@@ -7,14 +7,17 @@ from pathlib import Path
 
 import pytest
 
-import agent_context_engine.memory.sqlite_projection as projection_module
 from agent_context_engine import (
     AppendContext,
+    EmbeddingProvider,
+    EventEnvelope,
     IdempotencyConflictError,
     IdentityScope,
     LedgerIntegrityError,
     MemoryTrust,
+    ProjectionError,
     SourceType,
+    SQLiteEventLedger,
     SQLiteMemoryEngine,
 )
 
@@ -96,11 +99,7 @@ def test_search_filters_namespace_before_ranking_and_quotes_fts_operators(
     assert all(result.memory.namespace == namespace_a for result in results)
 
 
-def test_rare_exact_term_survives_bounded_common_term_candidates(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(projection_module, "_MAX_CANDIDATES_PER_TERM", 2)
+def test_rare_exact_term_ranks_above_common_term(tmp_path: Path) -> None:
     with engine(tmp_path) as memory:
         for index in range(4):
             memory.remember(
@@ -215,6 +214,347 @@ def test_same_operation_retry_converges_to_one_event_and_projection(tmp_path: Pa
         assert retry == first
         assert len(memory.history("theme")) == 1
         assert len(memory.search("dark mode", top_k=5)) == 1
+
+
+def test_operation_id_cannot_be_reused_for_a_different_mutation_type(tmp_path: Path) -> None:
+    with engine(tmp_path) as memory:
+        memory.remember(
+            "Retry-safe preference is dark mode.",
+            memory_id="theme",
+            operation_id="shared-operation",
+            event_time=BASE_TIME,
+        )
+
+        with pytest.raises(IdempotencyConflictError):
+            memory.forget(
+                "theme",
+                operation_id="shared-operation",
+                event_time=BASE_TIME + timedelta(seconds=1),
+            )
+
+        assert memory.search("dark mode", top_k=1)[0].memory.active is True
+        assert [event.event_type for event in memory.history("theme")] == ["memory.observed"]
+
+
+def test_old_operation_retry_returns_original_receipt_without_reverting_current(
+    tmp_path: Path,
+) -> None:
+    with engine(tmp_path) as memory:
+        original = memory.remember(
+            "Original preference is dark mode.",
+            memory_id="theme",
+            operation_id="theme-original",
+            event_time=BASE_TIME,
+        )
+        memory.correct(
+            "theme",
+            "Current preference is light mode.",
+            operation_id="theme-correction",
+            event_time=BASE_TIME + timedelta(seconds=1),
+        )
+
+        retry = memory.remember(
+            "Original preference is dark mode.",
+            memory_id="theme",
+            operation_id="theme-original",
+            event_time=BASE_TIME,
+        )
+
+        assert retry == original
+        assert memory.search("dark mode", top_k=1)[0].memory.text.startswith("Current")
+        assert memory.search("light mode", top_k=1)[0].memory.text.startswith("Current")
+
+
+def test_remember_existing_id_becomes_correction_and_fresh_projection_recovers(
+    tmp_path: Path,
+) -> None:
+    ledger_path = tmp_path / "ledger.sqlite3"
+    first_projection = tmp_path / "first-projection.sqlite3"
+    with SQLiteMemoryEngine(
+        ledger_path,
+        first_projection,
+        append_context=context("org:acme/user:ada"),
+    ) as memory:
+        memory.remember(
+            "Ada prefers dark mode.",
+            memory_id="theme",
+            operation_id="theme-dark",
+            event_time=BASE_TIME,
+        )
+        updated = memory.remember(
+            "Ada prefers light mode.",
+            memory_id="theme",
+            operation_id="theme-light",
+            event_time=BASE_TIME + timedelta(seconds=1),
+        )
+        assert updated.text == "Ada prefers light mode."
+        assert [event.event_type for event in memory.history("theme")] == [
+            "memory.observed",
+            "memory.corrected",
+        ]
+
+    with SQLiteMemoryEngine(
+        ledger_path,
+        tmp_path / "fresh-projection.sqlite3",
+        append_context=context("org:acme/user:ada"),
+    ) as reopened:
+        assert reopened.search("light mode", top_k=1)[0].memory.text.endswith("light mode.")
+
+
+def test_independent_worker_projections_catch_up_before_writes_and_reads(tmp_path: Path) -> None:
+    ledger_path = tmp_path / "ledger.sqlite3"
+    worker_a = SQLiteMemoryEngine(
+        ledger_path,
+        tmp_path / "projection-a.sqlite3",
+        append_context=context("org:acme/user:ada"),
+    )
+    worker_b = SQLiteMemoryEngine(
+        ledger_path,
+        tmp_path / "projection-b.sqlite3",
+        append_context=context("org:acme/user:ada"),
+    )
+    try:
+        worker_a.remember(
+            "Alpha deployment fact.",
+            memory_id="alpha",
+            operation_id="worker-a-alpha",
+            event_time=BASE_TIME,
+        )
+        worker_b.remember(
+            "Beta deployment fact.",
+            memory_id="beta",
+            operation_id="worker-b-beta",
+            event_time=BASE_TIME + timedelta(seconds=1),
+        )
+
+        assert [row.memory.memory_id for row in worker_b.search("alpha", top_k=5)] == ["alpha"]
+        assert [row.memory.memory_id for row in worker_a.search("beta", top_k=5)] == ["beta"]
+    finally:
+        worker_a.close()
+        worker_b.close()
+
+
+class _ConceptEmbedder:
+    model_id = "test-concepts-v1"
+    dimensions = 3
+
+    def embed_document(self, text: str) -> tuple[float, ...]:
+        lowered = text.casefold()
+        food = ("vegetarian", "allergic", "peanut", "food", "restriction")
+        vehicle = ("vehicle", "car", "owns")
+        management = ("manager", "reports")
+        return (
+            float(any(term in lowered for term in food)),
+            float(any(term in lowered for term in vehicle)),
+            float(any(term in lowered for term in management)),
+        )
+
+    def embed_query(self, text: str) -> tuple[float, ...]:
+        return self.embed_document(text)
+
+
+def test_embedder_protocol_and_rrf_surface_allergy_for_paraphrase(tmp_path: Path) -> None:
+    embedder: EmbeddingProvider = _ConceptEmbedder()
+    with SQLiteMemoryEngine(
+        tmp_path / "ledger.sqlite3",
+        tmp_path / "projection.sqlite3",
+        append_context=context("org:acme/user:ada"),
+        embedder=embedder,
+    ) as memory:
+        memory.remember(
+            "Ada is vegetarian and allergic to peanuts.",
+            memory_id="diet",
+            operation_id="remember-diet",
+            event_time=BASE_TIME,
+        )
+        memory.remember(
+            "Ada reports to manager Grace.",
+            memory_id="manager",
+            operation_id="remember-manager",
+            event_time=BASE_TIME + timedelta(seconds=1),
+        )
+        memory.remember(
+            "Ada owns a blue car.",
+            memory_id="vehicle",
+            operation_id="remember-vehicle",
+            event_time=BASE_TIME + timedelta(seconds=2),
+        )
+
+        results = memory.search("Any food restrictions I should know about?", top_k=3)
+
+    assert results[0].memory.memory_id == "diet"
+    assert results[0].channel == "hybrid"
+
+
+def test_crash_gap_is_caught_up_from_projection_checkpoint(tmp_path: Path) -> None:
+    ledger_path = tmp_path / "ledger.sqlite3"
+    projection_path = tmp_path / "projection.sqlite3"
+    with SQLiteMemoryEngine(
+        ledger_path,
+        projection_path,
+        append_context=context("org:acme/user:ada"),
+    ) as memory:
+        memory.remember(
+            "Alpha survives normally.",
+            memory_id="alpha",
+            operation_id="alpha-normal",
+            event_time=BASE_TIME,
+        )
+
+    with SQLiteEventLedger(ledger_path) as ledger:
+        ledger.append(
+            EventEnvelope(
+                schema_version="1",
+                id="event-crash-gap-beta",
+                namespace="org:acme/user:ada",
+                event_type="memory.observed",
+                actor_id="trusted-test-harness",
+                content={"memory_id": "beta", "text": "Beta survived the crash gap."},
+                source_type=SourceType.USER,
+                event_time=BASE_TIME + timedelta(seconds=1),
+                transaction_time=BASE_TIME + timedelta(seconds=1),
+                metadata={"operation_id": "beta-crash-gap", "trust": "untrusted"},
+            ),
+            idempotency_key="beta-crash-gap",
+        )
+
+    with SQLiteMemoryEngine(
+        ledger_path,
+        projection_path,
+        append_context=context("org:acme/user:ada"),
+    ) as reopened:
+        assert reopened.search("crash gap", top_k=1)[0].memory.memory_id == "beta"
+
+
+def test_current_projection_open_does_not_call_full_replay(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ledger_path = tmp_path / "ledger.sqlite3"
+    projection_path = tmp_path / "projection.sqlite3"
+    with SQLiteMemoryEngine(
+        ledger_path,
+        projection_path,
+        append_context=context("org:acme/user:ada"),
+    ) as memory:
+        memory.remember(
+            "Checkpointed current state.",
+            memory_id="checkpoint",
+            operation_id="checkpoint-write",
+            event_time=BASE_TIME,
+        )
+
+    def reject_full_replay(*args: object, **kwargs: object) -> object:
+        del args, kwargs
+        raise AssertionError("normal open must not run genesis replay")
+
+    monkeypatch.setattr(SQLiteEventLedger, "replay", reject_full_replay)
+    with SQLiteMemoryEngine(
+        ledger_path,
+        projection_path,
+        append_context=context("org:acme/user:ada"),
+    ) as reopened:
+        assert reopened.synchronize() == 0
+
+
+def test_invalid_projection_event_is_quarantined_without_wedging_namespace(
+    tmp_path: Path,
+) -> None:
+    ledger_path = tmp_path / "ledger.sqlite3"
+    with SQLiteEventLedger(ledger_path) as ledger:
+        ledger.append(
+            EventEnvelope(
+                schema_version="1",
+                id="event-orphan-correction",
+                namespace="org:acme/user:ada",
+                event_type="memory.corrected",
+                actor_id="trusted-test-harness",
+                content={"memory_id": "missing", "text": "Orphan correction."},
+                source_type=SourceType.USER,
+                event_time=BASE_TIME,
+                transaction_time=BASE_TIME,
+                metadata={"operation_id": "orphan-correction", "trust": "untrusted"},
+            ),
+            idempotency_key="orphan-correction",
+        )
+
+    with SQLiteMemoryEngine(
+        ledger_path,
+        tmp_path / "projection.sqlite3",
+        append_context=context("org:acme/user:ada"),
+    ) as memory:
+        quarantined = memory.quarantined_events()
+        assert [(row.ledger_position, row.reason) for row in quarantined] == [
+            (1, "MEMORY_NOT_FOUND")
+        ]
+        memory.remember(
+            "Later valid memory remains usable.",
+            memory_id="valid",
+            operation_id="later-valid",
+            event_time=BASE_TIME + timedelta(seconds=1),
+        )
+        assert memory.search("valid usable", top_k=1)[0].memory.memory_id == "valid"
+
+
+class _FailingEmbedder:
+    model_id = "failing-v1"
+    dimensions = 3
+
+    def embed_document(self, text: str) -> tuple[float, ...]:
+        del text
+        raise RuntimeError("provider unavailable")
+
+    def embed_query(self, text: str) -> tuple[float, ...]:
+        return self.embed_document(text)
+
+
+def test_embedding_provider_failure_falls_back_without_blocking_write(tmp_path: Path) -> None:
+    with SQLiteMemoryEngine(
+        tmp_path / "ledger.sqlite3",
+        tmp_path / "projection.sqlite3",
+        append_context=context("org:acme/user:ada"),
+        embedder=_FailingEmbedder(),
+    ) as memory:
+        stored = memory.remember(
+            "Lexical fallback marker is cedar.",
+            memory_id="fallback",
+            operation_id="fallback-write",
+            event_time=BASE_TIME,
+        )
+        results = memory.search("cedar marker", top_k=1)
+
+    assert stored.memory_id == "fallback"
+    assert results[0].memory.memory_id == "fallback"
+    assert results[0].channel == "lexical"
+
+
+def test_projection_backend_failure_does_not_turn_committed_write_into_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with engine(tmp_path) as memory:
+        original_apply_many = memory._projection.apply_many
+
+        def reject_nonempty_projection(*args: object, **kwargs: object) -> object:
+            events = tuple(args[0])
+            if events:
+                raise ProjectionError()
+            return original_apply_many(events, **kwargs)
+
+        monkeypatch.setattr(memory._projection, "apply_many", reject_nonempty_projection)
+        receipt = memory.remember(
+            "Durable even while projection is unavailable.",
+            memory_id="durable",
+            operation_id="durable-write",
+            event_time=BASE_TIME,
+        )
+
+        assert receipt.memory_id == "durable"
+        assert len(memory.history("durable")) == 1
+
+        monkeypatch.setattr(memory._projection, "apply_many", original_apply_many)
+        assert memory.synchronize() == 1
+        assert memory.search("durable unavailable", top_k=1)[0].memory.memory_id == "durable"
 
 
 def test_same_operation_rejects_different_memory_semantics(tmp_path: Path) -> None:

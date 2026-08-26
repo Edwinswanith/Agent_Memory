@@ -16,17 +16,21 @@ The append hot path may reuse a namespace head only when:
 3. the persisted namespace/epoch head position and hash still match the cached head.
 
 If any condition fails, append performs full verification before writing. Full `verify`, replay,
-history, and projection rebuild always verify from genesis.
+history, and explicit projection rebuild always verify from genesis. Normal projection open and
+catch-up validate the persisted checkpoint row and only the suffix after it.
 
 The projection applies ledger positions consecutively and stores current text plus complete source
-provenance. `memory.corrected` replaces only projected current state. `memory.forgotten` removes the
-record from search but retains its ledger events. Startup and explicit `rebuild()` recreate one
-namespace from verified replay.
+provenance. A repeated `memory.observed` is an upsert so legacy or racing duplicate IDs cannot wedge
+canonical history. `memory.corrected` replaces only projected current state. `memory.forgotten`
+removes the record from search but retains its ledger events. Invalid current-memory mutations are
+quarantined and still advance the derived checkpoint. Startup catches up from the checkpoint;
+explicit `rebuild()` recreates one namespace from verified replay.
 
 FTS5 candidate generation includes a SHA-256 namespace partition token and the relational lookup
 rechecks the exact namespace before ranking. Queries are tokenized and quoted rather than passed to
-FTS syntax. Candidate count is bounded and ranking uses a deterministic BM25-style score. Exact-term
-candidate supplements reduce the chance that a rare identifier is displaced by common terms.
+FTS syntax. Candidate count is bounded through an FTS5 rank subquery. An optional asymmetric
+embedding provider stores normalized vectors only in the projection; cosine and lexical ranks are
+fused with reciprocal-rank fusion.
 
 ## Why
 
@@ -52,17 +56,23 @@ Across five fresh 200-record runs on the reference Apple M1 machine:
 
 These are primitive local measurements, not LoCoMo or LongMemEval results.
 
+A later 10,000-memory common-token stress run measured 0.406 ms median writes, 26.669 ms median
+search, 1.700 ms checkpoint reopen, and 461.426 ms full-audit history. A 12-case live Gemini
+paraphrase run reached 41.67% top-1 and 75.00% top-3 at 586.301 ms median query latency. Those
+results expose remaining quality, vector-scaling, and latency work.
+
 ## Consequences and residual risks
 
 - A commit by another SQLite connection invalidates the hot head and restores full verification.
 - Code with privileged access to the ledger object's private connection remains inside the trusted
   computing base. Signed checkpoints or external anchors are required against privileged rewrite.
 - Ledger append and projection apply are separate database transactions. A crash can leave the
-  projection behind; explicit/startup rebuild recovers, but automatic checkpoint catch-up and lag
-  telemetry are still required.
+  projection behind; automatic checkpoint catch-up recovers. A committed write returns a canonical
+  receipt if projection update fails and exposes a boolean lag signal, but production telemetry is
+  still required.
 - Projection schema migrations and multi-process projection workers are not implemented.
-- Retrieval is lexical. Semantic paraphrase, valid-time/as-of state, entity retrieval, hybrid
-  fusion, and graph traversal remain follow-on projections.
+- Semantic vector search is a linear SQLite scan and live paraphrase top-1 remains weak. ANN,
+  reranking, valid-time/as-of state, entity retrieval, and graph traversal remain follow-on work.
 - The context compiler enforces a character budget and conservative token estimate, not an exact
   provider tokenizer budget.
 

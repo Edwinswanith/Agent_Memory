@@ -1,5 +1,6 @@
 """Public API for the Agent Context Engine reference implementation."""
 
+from agent_context_engine.adapters import ToolCallingMemoryAdapter
 from agent_context_engine.codec import (
     DOMAIN_SEPARATOR,
     GENESIS_HASH,
@@ -34,10 +35,13 @@ from agent_context_engine.errors import (
 from agent_context_engine.memory import (
     AppendContext,
     CompiledContext,
+    EmbeddingProvider,
+    GeminiEmbeddingProvider,
     IdentityScope,
     MemoryRecord,
     MemorySearchResult,
     MemoryTrust,
+    QuarantinedProjectionEvent,
     SQLiteMemoryEngine,
 )
 from agent_context_engine.store import SQLiteEventLedger
@@ -55,10 +59,12 @@ __all__ = (
     "AppendContext",
     "CompiledContext",
     "DuplicateEventError",
+    "EmbeddingProvider",
     "EpochConflictError",
     "EventEnvelope",
     "EventNotFoundError",
     "EventValidationError",
+    "GeminiEmbeddingProvider",
     "IdempotencyConflictError",
     "IdentityScope",
     "IntegrityLocation",
@@ -72,10 +78,12 @@ __all__ = (
     "MemorySearchResult",
     "MemoryTrust",
     "ProjectionError",
+    "QuarantinedProjectionEvent",
     "SQLiteEventLedger",
     "SQLiteMemoryEngine",
     "SourceType",
     "StoredEvent",
+    "ToolCallingMemoryAdapter",
     "__version__",
     "canonical_serialize",
     "compute_event_hash",

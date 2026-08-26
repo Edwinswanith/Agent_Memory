@@ -1,0 +1,104 @@
+{
+  "architecture_only_not_executed": [
+    "Graphiti/Zep temporal graph",
+    "Hindsight retain/recall/reflect",
+    "Cognee graph plus vector pipeline",
+    "Letta core plus archival memory",
+    "LangMem LLM extraction/consolidation"
+  ],
+  "date": "2026-08-26",
+  "embedding": {
+    "api_calls": 41,
+    "dimensions": 768,
+    "median_api_latency_ms": 523.593,
+    "model": "gemini-embedding-2",
+    "retrieval_timings_use_cached_vectors": true
+  },
+  "facts": 12,
+  "queries": 24,
+  "repetitions": 5,
+  "systems": [
+    {
+      "canonical_audit": false,
+      "correction_pass": true,
+      "exact_top1": 1.0,
+      "namespace_leaks": 0,
+      "paraphrase_mrr": 0.3333,
+      "paraphrase_ranks": [null, 1, null, 1, null, 1, null, null, 1, null, null, null],
+      "paraphrase_top1": 0.3333,
+      "paraphrase_top3": 0.3333,
+      "retrieval_median_ms": 0.068,
+      "retrieval_p95_ms": 0.102,
+      "system": "JSON token overlap reference"
+    },
+    {
+      "canonical_audit": false,
+      "correction_pass": true,
+      "exact_top1": 1.0,
+      "namespace_leaks": 0,
+      "paraphrase_mrr": 1.0,
+      "paraphrase_ranks": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      "paraphrase_top1": 1.0,
+      "paraphrase_top3": 1.0,
+      "retrieval_median_ms": 0.639,
+      "retrieval_p95_ms": 1.148,
+      "system": "Dense cosine reference"
+    },
+    {
+      "canonical_audit": true,
+      "correction_pass": true,
+      "exact_top1": 1.0,
+      "namespace_leaks": 0,
+      "paraphrase_mrr": 0.3333,
+      "paraphrase_ranks": [null, 1, null, 1, null, 1, null, null, 1, null, null, null],
+      "paraphrase_top1": 0.3333,
+      "paraphrase_top3": 0.3333,
+      "retrieval_median_ms": 0.232,
+      "retrieval_p95_ms": 0.341,
+      "system": "Agent Context Engine lexical"
+    },
+    {
+      "canonical_audit": true,
+      "correction_pass": true,
+      "exact_top1": 1.0,
+      "namespace_leaks": 0,
+      "paraphrase_mrr": 0.5694,
+      "paraphrase_ranks": [1, 1, null, 1, 2, 1, 2, null, 1, null, 3, 2],
+      "paraphrase_top1": 0.4167,
+      "paraphrase_top3": 0.75,
+      "retrieval_median_ms": 1.068,
+      "retrieval_p95_ms": 1.182,
+      "system": "Agent Context Engine hybrid RRF"
+    },
+    {
+      "canonical_audit": false,
+      "correction_pass": true,
+      "exact_top1": 1.0,
+      "namespace_leaks": 0,
+      "package_version": "1.0.9",
+      "paraphrase_mrr": 1.0,
+      "paraphrase_ranks": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      "paraphrase_top1": 1.0,
+      "paraphrase_top3": 1.0,
+      "persistence": false,
+      "retrieval_median_ms": 0.29,
+      "retrieval_p95_ms": 0.319,
+      "system": "LangGraph InMemoryStore vector"
+    },
+    {
+      "canonical_audit": false,
+      "correction_pass": true,
+      "exact_top1": 1.0,
+      "namespace_leaks": 0,
+      "package_version": "2.0.19",
+      "paraphrase_mrr": 1.0,
+      "paraphrase_ranks": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      "paraphrase_top1": 1.0,
+      "paraphrase_top3": 1.0,
+      "retrieval_median_ms": 0.592,
+      "retrieval_p95_ms": 0.663,
+      "system": "Mem0 OSS vector (infer=False)"
+    }
+  ],
+  "top_k": 3
+}

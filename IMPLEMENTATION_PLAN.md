@@ -16,11 +16,11 @@ The 16-week target is an **observational-shadow-validated evaluation candidate**
 - Canonical event validation, deterministic serialization and hashing, SQLite append/idempotency,
   namespace and epoch isolation, same-process verified-head acceleration with external-writer
   invalidation, trusted identity/append context, deterministic correction and logical forgetting,
-  projection rebuild, scoped FTS5/BM25-style retrieval, provenance, bounded untrusted context,
-  verified replay, concurrency, rollback, interruption cleanup, and tamper detection are
-  implemented.
-- The current clean-room suite has 263 passing tests, one documented Python-version skip, and
-  92.68% measured coverage. Ruff, format checking, strict mypy, and Bandit pass.
+  incremental projection catch-up/quarantine, scoped FTS5 retrieval, optional Gemini/RRF retrieval,
+  provenance, bounded untrusted context, a tool-calling adapter, verified replay, concurrency,
+  rollback, interruption cleanup, and tamper detection are implemented.
+- The current clean-room suite has 298 passing tests, one documented Python-version skip, and
+  91.08% measured coverage. Ruff, format checking, strict mypy, and Bandit pass.
 - The reproducible baseline uses Python 3.11+ and SQLite 3.37.0+, a checksum-pinned Linux `uv`
   bootstrap, a frozen `uv.lock`, and a locked dependency vulnerability audit. The workflow is
   configured to generate validation/artifact manifests and upload them with both distributions
@@ -28,9 +28,10 @@ The 16-week target is an **observational-shadow-validated evaluation candidate**
   provenance remain external promotion gates.
 - First-slice resource bounds, stable redacted public errors, and one persisted active epoch per
   namespace are frozen in `docs/adr/canonical-event-ledger.md`.
-- Structured valid-time/as-of state, semantic retrieval, projection crash-gap catch-up, exact
-  provider-token budgeting, deterministic 150-scenario replacement suite, and later engine layers
-  are not yet implemented.
+- Structured valid-time/as-of state, ANN retrieval, semantic reranking, exact provider-token
+  budgeting, deterministic 150-scenario replacement suite, and later engine layers are not yet
+  implemented. The first live semantic benchmark reaches 75% paraphrase top-3 but only 41.67%
+  top-1, so retrieval quality remains a blocking gate.
 - The updated audit reports 48 package tests and 150 deterministic scenarios, but neither result is reproducible here yet.
 - The `0.3.0` artifact label is ambiguous across the earlier and hardened audits.
 

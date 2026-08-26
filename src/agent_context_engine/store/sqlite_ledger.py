@@ -162,6 +162,7 @@ class SQLiteEventLedger:
             connection.row_factory = sqlite3.Row
             self._connection = connection
             self._trusted_heads: dict[str, _TrustedHead] = {}
+            self._trusted_schema_version: int | None = None
             self._closed = False
             self._configure()
             self._create_schema()
@@ -295,6 +296,132 @@ class SQLiteEventLedger:
             events = self._verified_events(connection, resolved_namespace)
         return iter(events)
 
+    def replay_from(
+        self,
+        *,
+        namespace: str,
+        after_position: int,
+        previous_hash: str,
+    ) -> tuple[StoredEvent, ...]:
+        """Verify and return only the suffix after a persisted projection checkpoint.
+
+        The checkpoint row and ledger head are validated. Call :meth:`verify` when a
+        genesis-to-head historical audit is required.
+        """
+
+        resolved_namespace = _required_identifier(namespace, field="namespace")
+        if not isinstance(after_position, int) or isinstance(after_position, bool):
+            raise TypeError("after_position must be an integer")
+        if after_position < 0:
+            raise ValueError("after_position must not be negative")
+        if not isinstance(previous_hash, str):
+            raise TypeError("previous_hash must be a string")
+        if len(previous_hash) != 64:
+            raise ValueError("previous_hash must be a SHA-256 hex digest")
+        try:
+            bytes.fromhex(previous_hash)
+        except ValueError:
+            raise ValueError("previous_hash must be a SHA-256 hex digest") from None
+
+        with self._read_transaction(operation="replay_from") as connection:
+            has_active_epoch = self._require_active_epoch(
+                connection,
+                resolved_namespace,
+                establish=False,
+            )
+            head = connection.execute(
+                """
+                SELECT position, event_hash FROM ledger_heads
+                WHERE namespace = ? AND epoch_id = ?
+                """,
+                (resolved_namespace, self._epoch_id),
+            ).fetchone()
+            if not has_active_epoch:
+                if after_position != 0 or previous_hash != GENESIS_HASH or head is not None:
+                    raise LedgerIntegrityError(
+                        IntegrityReason.HEAD_MISMATCH,
+                        IntegrityLocation(resolved_namespace, self._epoch_id),
+                        "projection checkpoint does not match an empty ledger",
+                    )
+                return ()
+            if head is None:
+                raise LedgerIntegrityError(
+                    IntegrityReason.HEAD_MISMATCH,
+                    IntegrityLocation(resolved_namespace, self._epoch_id),
+                    "active epoch is missing its ledger head",
+                )
+            head_position = int(head["position"])
+            if after_position > head_position:
+                raise LedgerIntegrityError(
+                    IntegrityReason.HEAD_MISMATCH,
+                    IntegrityLocation(resolved_namespace, self._epoch_id, after_position),
+                    "projection checkpoint is ahead of the ledger head",
+                )
+            if after_position == 0:
+                if previous_hash != GENESIS_HASH:
+                    raise LedgerIntegrityError(
+                        IntegrityReason.PREDECESSOR_MISMATCH,
+                        IntegrityLocation(resolved_namespace, self._epoch_id),
+                        "initial projection checkpoint is not the genesis hash",
+                    )
+            else:
+                checkpoint = connection.execute(
+                    """
+                    SELECT event_hash FROM ledger_events
+                    WHERE namespace = ? AND epoch_id = ? AND position = ?
+                    """,
+                    (resolved_namespace, self._epoch_id, after_position),
+                ).fetchone()
+                if checkpoint is None or str(checkpoint["event_hash"]) != previous_hash:
+                    raise LedgerIntegrityError(
+                        IntegrityReason.PREDECESSOR_MISMATCH,
+                        IntegrityLocation(resolved_namespace, self._epoch_id, after_position),
+                        "projection checkpoint does not match the canonical ledger row",
+                    )
+
+            rows = connection.execute(
+                f"""
+                {_EVENT_SELECT}
+                WHERE namespace = ? AND epoch_id = ? AND position > ?
+                ORDER BY position ASC
+                """,
+                (resolved_namespace, self._epoch_id, after_position),
+            ).fetchall()
+            verified: list[StoredEvent] = []
+            running_hash = previous_hash
+            for expected_position, row in enumerate(rows, start=after_position + 1):
+                location = IntegrityLocation(
+                    namespace=resolved_namespace,
+                    epoch_id=self._epoch_id,
+                    position=int(row["position"]),
+                    event_id=str(row["event_id"]),
+                )
+                if int(row["position"]) != expected_position:
+                    raise LedgerIntegrityError(
+                        IntegrityReason.POSITION_GAP,
+                        location,
+                        f"expected position {expected_position}",
+                    )
+                if str(row["previous_hash"]) != running_hash:
+                    raise LedgerIntegrityError(
+                        IntegrityReason.PREDECESSOR_MISMATCH,
+                        location,
+                        "stored predecessor does not match the verified suffix",
+                    )
+                stored = self._stored_event_from_row(row, resolved_namespace)
+                verified.append(stored)
+                running_hash = stored.event_hash
+
+            if head_position != after_position + len(verified) or str(head["event_hash"]) != (
+                running_hash
+            ):
+                raise LedgerIntegrityError(
+                    IntegrityReason.HEAD_MISMATCH,
+                    IntegrityLocation(resolved_namespace, self._epoch_id, head_position),
+                    "ledger suffix does not terminate at the persisted head",
+                )
+        return tuple(verified)
+
     def verify(self, *, namespace: str) -> bool:
         """Verify every chain and head invariant for one exact scope."""
 
@@ -401,6 +528,8 @@ class SQLiteEventLedger:
                 )
             self._validate_schema()
             self._connection.commit()
+            schema_row = self._connection.execute("PRAGMA schema_version").fetchone()
+            self._trusted_schema_version = int(_first_value(schema_row))
         except BaseException:
             self._connection.rollback()
             raise
@@ -540,7 +669,12 @@ class SQLiteEventLedger:
 
     def _require_compatible_schema(self, *, operation: str) -> None:
         try:
+            schema_row = self._connection.execute("PRAGMA schema_version").fetchone()
+            schema_version = int(_first_value(schema_row))
+            if schema_version == self._trusted_schema_version:
+                return
             self._validate_schema()
+            self._trusted_schema_version = schema_version
         except (sqlite3.DatabaseError, ValueError):
             raise LedgerUnavailableError(operation, path=self._path) from None
 
@@ -854,6 +988,14 @@ def _parse_timestamp(value: object) -> datetime:
     if not value.endswith("Z"):
         raise ValueError("timestamp must use UTC Z notation")
     return datetime.fromisoformat(f"{value[:-1]}+00:00")
+
+
+def _first_value(row: sqlite3.Row | dict[str, object] | None) -> Any:
+    if row is None:
+        raise sqlite3.DatabaseError("expected one SQLite scalar row")
+    if isinstance(row, dict):
+        return next(iter(row.values()))
+    return row[0]
 
 
 def _is_transient_lock(error: sqlite3.OperationalError) -> bool:

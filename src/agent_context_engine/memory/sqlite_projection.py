@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import hashlib
-import math
 import re
 import sqlite3
+import struct
 from collections.abc import Iterable, Mapping
 from contextlib import suppress
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from threading import RLock
@@ -20,8 +21,29 @@ from agent_context_engine.memory.model import MemoryRecord, MemorySearchResult, 
 
 _MEMORY_EVENT_TYPES = frozenset({"memory.observed", "memory.corrected", "memory.forgotten"})
 _TOKEN_PATTERN = re.compile(r"[^\W_]+", re.UNICODE)
-_MAX_CANDIDATES_PER_TERM = 4_096
-_MIN_EXACT_TERM_CANDIDATES = 64
+_RRF_RANK_CONSTANT = 60
+
+SemanticVector = tuple[str, tuple[float, ...]]
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectionCheckpoint:
+    """Last canonical event consumed by one namespace projection."""
+
+    epoch_id: str
+    position: int
+    event_hash: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuarantinedProjectionEvent:
+    """Canonical event skipped by the disposable current-memory view."""
+
+    namespace: str
+    ledger_position: int
+    source_event_id: str
+    source_event_hash: str
+    reason: str
 
 
 class SQLiteMemoryProjection:
@@ -55,17 +77,51 @@ class SQLiteMemoryProjection:
                 raise ProjectionError() from None
             raise
 
-    def apply(self, event: StoredEvent) -> MemoryRecord | None:
+    def apply(
+        self,
+        event: StoredEvent,
+        *,
+        semantic_vector: SemanticVector | None = None,
+    ) -> MemoryRecord | None:
         """Apply exactly the next event, or return the existing result for a retry."""
 
         if not isinstance(event, StoredEvent):
             raise TypeError("event must be a StoredEvent")
         with self._transaction() as connection:
-            return self._apply(connection, event)
+            return self._apply(connection, event, semantic_vector=semantic_vector)
 
-    def rebuild(self, namespace: str, events: Iterable[StoredEvent]) -> None:
+    def apply_many(
+        self,
+        events: Iterable[StoredEvent],
+        *,
+        semantic_vectors: Mapping[str, SemanticVector] | None = None,
+    ) -> tuple[MemoryRecord, ...]:
+        """Apply an ordered verified suffix atomically."""
+
+        prepared = tuple(events)
+        vectors = {} if semantic_vectors is None else semantic_vectors
+        records: list[MemoryRecord] = []
+        with self._transaction() as connection:
+            for event in prepared:
+                record = self._apply(
+                    connection,
+                    event,
+                    semantic_vector=vectors.get(event.event_hash),
+                )
+                if record is not None:
+                    records.append(record)
+        return tuple(records)
+
+    def rebuild(
+        self,
+        namespace: str,
+        events: Iterable[StoredEvent],
+        *,
+        semantic_vectors: Mapping[str, SemanticVector] | None = None,
+    ) -> None:
         """Replace one namespace projection using verified append order."""
 
+        vectors = {} if semantic_vectors is None else semantic_vectors
         with self._transaction() as connection:
             row_ids = connection.execute(
                 "SELECT projection_id FROM memory_records WHERE namespace = ?",
@@ -77,6 +133,11 @@ class SQLiteMemoryProjection:
                     (int(row["projection_id"]),),
                 )
             connection.execute("DELETE FROM memory_records WHERE namespace = ?", (namespace,))
+            connection.execute("DELETE FROM memory_embeddings WHERE namespace = ?", (namespace,))
+            connection.execute(
+                "DELETE FROM memory_projection_quarantine WHERE namespace = ?",
+                (namespace,),
+            )
             connection.execute(
                 "DELETE FROM memory_projection_state WHERE namespace = ?",
                 (namespace,),
@@ -84,7 +145,51 @@ class SQLiteMemoryProjection:
             for event in events:
                 if event.namespace != namespace:
                     raise ProjectionError()
-                self._apply(connection, event)
+                self._apply(
+                    connection,
+                    event,
+                    semantic_vector=vectors.get(event.event_hash),
+                )
+
+    def checkpoint(self, namespace: str) -> ProjectionCheckpoint | None:
+        """Return the persisted catch-up checkpoint for one namespace."""
+
+        with self._lock:
+            self._require_open()
+            row = self._connection.execute(
+                "SELECT * FROM memory_projection_state WHERE namespace = ?",
+                (namespace,),
+            ).fetchone()
+        if row is None:
+            return None
+        return ProjectionCheckpoint(
+            epoch_id=str(row["epoch_id"]),
+            position=int(row["last_position"]),
+            event_hash=str(row["last_event_hash"]),
+        )
+
+    def quarantined(self, namespace: str) -> tuple[QuarantinedProjectionEvent, ...]:
+        """Return projection-only quarantine diagnostics without canonical payload text."""
+
+        with self._lock:
+            self._require_open()
+            rows = self._connection.execute(
+                """
+                SELECT * FROM memory_projection_quarantine
+                WHERE namespace = ? ORDER BY ledger_position
+                """,
+                (namespace,),
+            ).fetchall()
+        return tuple(
+            QuarantinedProjectionEvent(
+                namespace=str(row["namespace"]),
+                ledger_position=int(row["ledger_position"]),
+                source_event_id=str(row["source_event_id"]),
+                source_event_hash=str(row["source_event_hash"]),
+                reason=str(row["reason"]),
+            )
+            for row in rows
+        )
 
     def current(self, namespace: str, memory_id: str) -> MemoryRecord | None:
         """Return one active current record in the exact namespace."""
@@ -106,99 +211,96 @@ class SQLiteMemoryProjection:
         query: str,
         *,
         top_k: int,
+        semantic_vector: SemanticVector | None = None,
     ) -> tuple[MemorySearchResult, ...]:
-        """Run quoted lexical retrieval after an exact namespace filter."""
+        """Run namespace-first lexical retrieval and optional RRF semantic fusion."""
 
         tokens = _query_tokens(query)
-        if not tokens:
+        if not tokens and semantic_vector is None:
             return ()
         with self._lock:
             self._require_open()
-            total_documents = int(
-                self._connection.execute(
-                    """
-                    SELECT COUNT(*) AS document_count FROM memory_records
-                    WHERE namespace = ? AND active = 1
-                    """,
-                    (namespace,),
-                ).fetchone()["document_count"]
-            )
-            candidate_ids = {
-                int(row["rowid"])
-                for row in self._connection.execute(
-                    """
-                    SELECT rowid FROM memory_fts
-                    WHERE memory_fts MATCH ?
-                    LIMIT ?
-                    """,
-                    (_candidate_query(namespace, tokens), _MAX_CANDIDATES_PER_TERM),
-                ).fetchall()
-            }
-            exact_term_limit = max(_MIN_EXACT_TERM_CANDIDATES, top_k * 8)
-            for token in tokens:
-                candidate_ids.update(
-                    int(row["rowid"])
-                    for row in self._connection.execute(
+            lexical_rows: tuple[sqlite3.Row, ...] = ()
+            if tokens:
+                lexical_limit = max(top_k * 4, 20) if semantic_vector is not None else top_k
+                lexical_rows = tuple(
+                    self._connection.execute(
                         """
-                        SELECT rowid FROM memory_fts
-                        WHERE memory_fts MATCH ?
-                        LIMIT ?
+                        SELECT records.*, -hits.rank AS lexical_score
+                        FROM (
+                            SELECT rowid, rank FROM memory_fts
+                            WHERE memory_fts MATCH ?
+                            ORDER BY rank
+                            LIMIT ?
+                        ) AS hits
+                        JOIN memory_records AS records
+                          ON records.projection_id = hits.rowid
+                        WHERE records.namespace = ? AND records.active = 1
+                        ORDER BY hits.rank ASC, records.ledger_position DESC
                         """,
-                        (_term_query(namespace, token), exact_term_limit),
+                        (_candidate_query(namespace, tokens), lexical_limit, namespace),
                     ).fetchall()
                 )
-            ordered_candidate_ids = sorted(candidate_ids)
-            self._connection.execute("DELETE FROM memory_candidate_ids")
-            self._connection.executemany(
-                "INSERT INTO memory_candidate_ids(projection_id) VALUES (?)",
-                ((candidate_id,) for candidate_id in ordered_candidate_ids),
-            )
-            rows = self._connection.execute(
-                """
-                SELECT records.* FROM memory_candidate_ids AS candidates
-                JOIN memory_records AS records
-                  ON records.projection_id = candidates.projection_id
-                WHERE records.namespace = ? AND records.active = 1
-                """,
-                (namespace,),
-            ).fetchall()
-            rows_by_id = {int(row["projection_id"]): row for row in rows}
-
-        if not rows_by_id:
-            return ()
-        tokenized_documents = {
-            projection_id: _query_tokens(str(row["text"]))
-            for projection_id, row in rows_by_id.items()
-        }
-        term_documents = {
-            token: {
-                projection_id
-                for projection_id, document_tokens in tokenized_documents.items()
-                if token in document_tokens
-            }
-            for token in tokens
-        }
-        average_length = sum(map(len, tokenized_documents.values())) / len(tokenized_documents)
-        ranked = sorted(
-            (
-                (
-                    _bm25_score(
-                        document_tokens=tokenized_documents[projection_id],
-                        query_tokens=tokens,
-                        term_documents=term_documents,
-                        total_documents=total_documents,
-                        average_length=average_length,
-                    ),
-                    row,
+            semantic_rows: tuple[sqlite3.Row, ...] = ()
+            if semantic_vector is not None:
+                model_id, _ = semantic_vector
+                semantic_rows = tuple(
+                    self._connection.execute(
+                        """
+                        SELECT records.*, embeddings.vector, embeddings.dimensions
+                        FROM memory_embeddings AS embeddings
+                        JOIN memory_records AS records
+                          ON records.namespace = embeddings.namespace
+                         AND records.memory_id = embeddings.memory_id
+                        WHERE records.namespace = ? AND records.active = 1
+                          AND embeddings.model_id = ?
+                        """,
+                        (namespace, model_id),
+                    ).fetchall()
                 )
-                for projection_id, row in rows_by_id.items()
+
+        lexical_ranked = [(float(row["lexical_score"]), row) for row in lexical_rows]
+
+        if semantic_vector is None:
+            return tuple(
+                MemorySearchResult(memory=_record_from_row(row), score=score)
+                for score, row in lexical_ranked[:top_k]
+            )
+
+        _, query_vector = semantic_vector
+        semantic_ranked = sorted(
+            (
+                (_dot(query_vector, _decode_vector(row["vector"], int(row["dimensions"]))), row)
+                for row in semantic_rows
             ),
             key=lambda item: (item[0], int(item[1]["ledger_position"])),
             reverse=True,
         )
+        semantic_ranked = [item for item in semantic_ranked if item[0] > 0.0]
+        fusion_depth = max(top_k * 4, 20)
+        fused_scores: dict[str, float] = {}
+        records: dict[str, MemoryRecord] = {}
+        positions: dict[str, int] = {}
+        for ranking in (lexical_ranked[:fusion_depth], semantic_ranked[:fusion_depth]):
+            for rank, (_, row) in enumerate(ranking, start=1):
+                memory_id = str(row["memory_id"])
+                fused_scores[memory_id] = fused_scores.get(memory_id, 0.0) + 1.0 / (
+                    _RRF_RANK_CONSTANT + rank
+                )
+                records[memory_id] = _record_from_row(row)
+                positions[memory_id] = int(row["ledger_position"])
+        ordered = sorted(
+            fused_scores,
+            key=lambda memory_id: (fused_scores[memory_id], positions[memory_id]),
+            reverse=True,
+        )
         return tuple(
-            MemorySearchResult(memory=_record_from_row(row), score=score)
-            for score, row in ranked[:top_k]
+            MemorySearchResult(
+                memory=records[memory_id],
+                score=fused_scores[memory_id],
+                channel="hybrid",
+            )
+            for memory_id in ordered[:top_k]
         )
 
     def close(self) -> None:
@@ -237,6 +339,26 @@ class SQLiteMemoryProjection:
                 last_event_hash TEXT NOT NULL
             ) STRICT;
 
+            CREATE TABLE IF NOT EXISTS memory_projection_quarantine (
+                namespace TEXT NOT NULL,
+                epoch_id TEXT NOT NULL,
+                ledger_position INTEGER NOT NULL CHECK (ledger_position > 0),
+                source_event_id TEXT NOT NULL,
+                source_event_hash TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                PRIMARY KEY (namespace, epoch_id, ledger_position)
+            ) STRICT;
+
+            CREATE TABLE IF NOT EXISTS memory_embeddings (
+                namespace TEXT NOT NULL,
+                memory_id TEXT NOT NULL,
+                model_id TEXT NOT NULL,
+                dimensions INTEGER NOT NULL CHECK (dimensions > 0),
+                vector BLOB NOT NULL,
+                source_event_hash TEXT NOT NULL,
+                PRIMARY KEY (namespace, memory_id, model_id)
+            ) STRICT;
+
             CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(
                 scope_token,
                 namespace UNINDEXED,
@@ -245,9 +367,6 @@ class SQLiteMemoryProjection:
                 tokenize = 'unicode61 remove_diacritics 2'
             );
 
-            CREATE TEMP TABLE IF NOT EXISTS memory_candidate_ids (
-                projection_id INTEGER PRIMARY KEY
-            ) STRICT;
             """
         )
 
@@ -255,6 +374,8 @@ class SQLiteMemoryProjection:
         self,
         connection: sqlite3.Connection,
         event: StoredEvent,
+        *,
+        semantic_vector: SemanticVector | None,
     ) -> MemoryRecord | None:
         state = connection.execute(
             "SELECT * FROM memory_projection_state WHERE namespace = ?",
@@ -288,7 +409,33 @@ class SQLiteMemoryProjection:
 
         record: MemoryRecord | None = None
         if event.event_type in _MEMORY_EVENT_TYPES:
-            record = self._apply_memory_event(connection, event)
+            try:
+                record = self._apply_memory_event(
+                    connection,
+                    event,
+                    semantic_vector=semantic_vector,
+                )
+            except (MemoryNotFoundError, ProjectionError) as error:
+                connection.execute(
+                    """
+                    INSERT INTO memory_projection_quarantine (
+                        namespace, epoch_id, ledger_position, source_event_id,
+                        source_event_hash, reason
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(namespace, epoch_id, ledger_position) DO UPDATE SET
+                        source_event_id = excluded.source_event_id,
+                        source_event_hash = excluded.source_event_hash,
+                        reason = excluded.reason
+                    """,
+                    (
+                        event.namespace,
+                        event.epoch_id,
+                        event.position,
+                        event.id,
+                        event.event_hash,
+                        error.code,
+                    ),
+                )
 
         connection.execute(
             """
@@ -308,6 +455,8 @@ class SQLiteMemoryProjection:
         self,
         connection: sqlite3.Connection,
         event: StoredEvent,
+        *,
+        semantic_vector: SemanticVector | None,
     ) -> MemoryRecord:
         memory_id, text = _memory_payload(event)
         existing = connection.execute(
@@ -316,21 +465,33 @@ class SQLiteMemoryProjection:
         ).fetchone()
 
         if event.event_type == "memory.observed":
-            if existing is not None:
-                raise ProjectionError()
-            cursor = connection.execute(
-                """
-                INSERT INTO memory_records (
-                    namespace, memory_id, text, active, trust, source_event_id,
-                    source_event_hash, epoch_id, ledger_position, actor_id,
-                    source_type, event_time, transaction_time
-                ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                _record_values(event, memory_id, text),
-            )
-            if cursor.lastrowid is None:  # pragma: no cover - SQLite insert contract
-                raise ProjectionError()
-            projection_id = cursor.lastrowid
+            if existing is None:
+                cursor = connection.execute(
+                    """
+                    INSERT INTO memory_records (
+                        namespace, memory_id, text, active, trust, source_event_id,
+                        source_event_hash, epoch_id, ledger_position, actor_id,
+                        source_type, event_time, transaction_time
+                    ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    _record_values(event, memory_id, text),
+                )
+                if cursor.lastrowid is None:  # pragma: no cover - SQLite insert contract
+                    raise ProjectionError()
+                projection_id = cursor.lastrowid
+            else:
+                projection_id = int(existing["projection_id"])
+                connection.execute("DELETE FROM memory_fts WHERE rowid = ?", (projection_id,))
+                connection.execute(
+                    """
+                    UPDATE memory_records SET
+                        text = ?, active = 1, trust = ?, source_event_id = ?,
+                        source_event_hash = ?, epoch_id = ?, ledger_position = ?,
+                        actor_id = ?, source_type = ?, event_time = ?, transaction_time = ?
+                    WHERE projection_id = ?
+                    """,
+                    (text, *_provenance_values(event), projection_id),
+                )
         else:
             if existing is None or not bool(existing["active"]):
                 raise MemoryNotFoundError()
@@ -355,6 +516,11 @@ class SQLiteMemoryProjection:
                 ),
             )
 
+        connection.execute(
+            "DELETE FROM memory_embeddings WHERE namespace = ? AND memory_id = ?",
+            (event.namespace, memory_id),
+        )
+
         if event.event_type != "memory.forgotten":
             connection.execute(
                 """
@@ -363,6 +529,23 @@ class SQLiteMemoryProjection:
                 """,
                 (projection_id, _scope_token(event.namespace), event.namespace, memory_id, text),
             )
+            if semantic_vector is not None:
+                model_id, vector = semantic_vector
+                connection.execute(
+                    """
+                    INSERT INTO memory_embeddings (
+                        namespace, memory_id, model_id, dimensions, vector, source_event_hash
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        event.namespace,
+                        memory_id,
+                        model_id,
+                        len(vector),
+                        _encode_vector(vector),
+                        event.event_hash,
+                    ),
+                )
         row = connection.execute(
             "SELECT * FROM memory_records WHERE projection_id = ?",
             (projection_id,),
@@ -482,6 +665,25 @@ def _record_from_row(row: sqlite3.Row) -> MemoryRecord:
     )
 
 
+def _encode_vector(vector: tuple[float, ...]) -> bytes:
+    return struct.pack(f"<{len(vector)}d", *vector)
+
+
+def _decode_vector(value: object, dimensions: int) -> tuple[float, ...]:
+    if not isinstance(value, bytes) or len(value) != dimensions * 8:
+        raise ProjectionError()
+    try:
+        return struct.unpack(f"<{dimensions}d", value)
+    except struct.error:
+        raise ProjectionError() from None
+
+
+def _dot(left: tuple[float, ...], right: tuple[float, ...]) -> float:
+    if len(left) != len(right):
+        return 0.0
+    return sum(a * b for a, b in zip(left, right, strict=True))
+
+
 def _query_tokens(query: str) -> tuple[str, ...]:
     if not isinstance(query, str):
         raise TypeError("query must be a string")
@@ -500,34 +702,5 @@ def _candidate_query(namespace: str, tokens: tuple[str, ...]) -> str:
     return f'scope_token : "{_scope_token(namespace)}" AND ({text_query})'
 
 
-def _term_query(namespace: str, token: str) -> str:
-    return f'scope_token : "{_scope_token(namespace)}" AND text : "{token}"'
-
-
 def _scope_token(namespace: str) -> str:
     return hashlib.sha256(namespace.encode("utf-8")).hexdigest()
-
-
-def _bm25_score(
-    *,
-    document_tokens: tuple[str, ...],
-    query_tokens: tuple[str, ...],
-    term_documents: dict[str, set[int]],
-    total_documents: int,
-    average_length: float,
-) -> float:
-    k1 = 1.2
-    length_weight = 0.75
-    length_ratio = len(document_tokens) / (average_length or 1.0)
-    score = 0.0
-    for token in query_tokens:
-        frequency = document_tokens.count(token)
-        if not frequency:
-            continue
-        document_frequency = len(term_documents[token])
-        inverse_document_frequency = math.log(
-            1.0 + (total_documents - document_frequency + 0.5) / (document_frequency + 0.5)
-        )
-        denominator = frequency + k1 * (1.0 - length_weight + length_weight * length_ratio)
-        score += inverse_document_frequency * frequency * (k1 + 1.0) / denominator
-    return score

@@ -11,13 +11,14 @@ The updated implementation audit reports 48 passing package, invariant, optimize
 
 This checkout now contains a separate clean-room package, `agent-context-engine` `0.4.0.dev0`.
 Its implemented slice includes canonical events, a SQLite ledger, trusted append context,
-deterministic current-memory projection, lexical retrieval, provenance, and bounded context. The
+incremental current-memory projection, lexical and optional semantic/RRF retrieval, provenance,
+bounded context, and a tool-calling adapter. The
 audit-reported implementation and fixtures are still absent, so the reported 48-test and
 150-scenario results cannot be rerun and remain external claims.
 
 The reported results are evidence that the design has broader regression coverage and that the two latest audit failures have corrections. They are not evidence that memory will improve every agent workload. That claim still requires end-to-end benchmarking with the actual agents, models, tools, data, provider caching behavior, and dollar costs.
 
-The clean-room 263-passing-test ledger, projection, retrieval, and release-gate suite is replacement
+The clean-room 298-passing-test ledger, projection, retrieval, adapter, and release-gate suite is replacement
 evidence for a smaller implemented surface. It must not be added to, compared numerically with, or
 described as reproducing the missing audit suite.
 
@@ -230,13 +231,13 @@ Neither historical command nor result can be reproduced from this checkout.
 - The canonical event envelope rejects unresolved fields, unsafe JSON values, ambiguous Unicode keys, naive timestamps, unsupported schema versions, and mutable caller aliases.
 - Golden canonical bytes, platform-independent early-year timestamps, per-namespace/per-epoch hash chains, namespace-scoped idempotency, deterministic replay, cross-namespace lookup denial, rollback and interruption cleanup, concurrent cold-start lock retry, transactional schema initialization, concurrent append, persisted tampering, active-pointer deletion/empty-chain rejection, and fail-closed existing-schema validation are covered locally.
 - Trusted identity/append context, verified-head invalidation after external commits, deterministic
-  correction and logical forgetting, retry convergence, projection rebuild, scoped FTS5 candidate
-  generation, BM25-style ranking, adversarial query quoting, provenance, and bounded untrusted
-  context are covered locally.
+  correction and logical forgetting, retry convergence, incremental projection catch-up,
+  quarantine, scoped FTS5 native ranking, optional Gemini/RRF retrieval, adversarial query quoting,
+  provenance, bounded untrusted context, and a tool-calling adapter are covered locally.
 - A separate local cold-start stress probe completed 100 rounds of eight simultaneous constructors
   against a fresh database without a failure after the bounded lock retry was added.
-- The clean-room suite currently has 263 passing tests, one documented Python-version-specific
-  SQLite destructor-leak skip, and 92.68% measured coverage on Python 3.11. Python 3.12/3.13
+- The clean-room suite currently has 298 passing tests, one documented Python-version-specific
+  SQLite destructor-leak skip, and 91.08% measured coverage on Python 3.11. Python 3.12/3.13
   execution remains a CI verification gate for this expanded slice.
 - On 2026-08-24, the frozen hash-locked development export passed `pip-audit 2.10.1` with no known
   vulnerabilities after the build-backend pins were updated to `setuptools 83.0.0` and
@@ -248,10 +249,10 @@ Neither historical command nor result can be reproduced from this checkout.
   both that verified digest and the installed executable digest are recorded in the artifact
   manifest.
 - Ruff lint and formatting, strict mypy, Bandit, source/wheel build, and clean-wheel installation are local release gates.
-- These results cover the clean-room ledger plus local current-memory projection, lexical
-  retrieval, provenance, and bounded-context slice. Exact bi-temporal state, semantic retrieval,
-  execution, skills, exact context optimization, adapters, API, PostgreSQL, and the 150-scenario
-  replacement catalogue are not implemented.
+- These results cover the clean-room ledger plus local current-memory projection, lexical and
+  optional semantic retrieval, provenance, bounded context, and a framework-neutral tool adapter.
+  Exact bi-temporal state, execution, skills, exact context optimization, framework-specific
+  adapters, API, PostgreSQL/ANN, and the 150-scenario replacement catalogue are not implemented.
 
 ## What is not yet proven
 
@@ -271,10 +272,22 @@ Neither historical command nor result can be reproduced from this checkout.
 - A published PEP 561 typing contract: the runtime constructor accepts mutable JSON lists and
   freezes them to tuple-backed state, so `py.typed` must not be added until an explicit constructor
   or factory makes the accepted-input and stored-state types accurate for downstream type checkers.
-- Sustained append throughput: the reference SQLite adapter verifies the full active chain inside
-  each write transaction, making each append linear in chain length and serializing SQLite writers.
-  Production optimization requires measured limits plus authenticated checkpoints or external
-  anchors; it must not silently remove the current tamper preflight.
+- Audited history remains linear because `history()` deliberately performs genesis-to-head
+  verification. Normal projection open/catch-up is incremental, while a new writer connection still
+  performs a full pre-append audit before trusting its head. Production requires authenticated
+  checkpoints or external anchors plus an explicitly weaker indexed-history API.
+
+## 2026-08-25 critique remediation measurements
+
+- The duplicate-ID, independent-projection, and allergy-paraphrase failures were reproduced before
+  modification and now have regression tests.
+- At 10,000 memories: 0.406 ms median write, 26.669 ms median common-token search, 1.700 ms median
+  checkpoint reopen, and 461.426 ms full-audit history on one local Apple Silicon run.
+- On 12 paired exact/paraphrase cases, JSON overlap and lexical memory both scored 33.33%
+  paraphrase top-1/top-3. Gemini hybrid scored 41.67% top-1 and 75.00% top-3 at 586.301 ms median
+  query latency. This is not sufficient for a best-in-class claim.
+- See [CRITIQUE_REMEDIATION_REPORT.md](CRITIQUE_REMEDIATION_REPORT.md) and the machine-readable
+  [result](.Codex/evals/results/resilient-hybrid-memory-2026-08-25.json).
 
 ## Required next evidence
 

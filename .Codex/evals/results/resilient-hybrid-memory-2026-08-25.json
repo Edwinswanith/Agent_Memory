@@ -1,0 +1,57 @@
+{
+  "date": "2026-08-25",
+  "correctness": {
+    "duplicate_memory_id": "second remember becomes memory.corrected; fresh projection opens",
+    "independent_projections": "two sequential workers converge before reads and writes",
+    "crash_gap": "ledger suffix is applied automatically on open",
+    "invalid_projection_event": "quarantined; later canonical events remain usable"
+  },
+  "scale": [
+    {
+      "memories": 500,
+      "write_median_ms": 0.491,
+      "common_search_median_ms": 1.233,
+      "history_full_audit_ms": 49.033,
+      "checkpoint_open_median_ms": 2.069
+    },
+    {
+      "memories": 10000,
+      "write_median_ms": 0.406,
+      "common_search_median_ms": 26.669,
+      "history_full_audit_ms": 461.426,
+      "checkpoint_open_median_ms": 1.7
+    }
+  ],
+  "retrieval": {
+    "dataset": "12 private facts with paired exact and paraphrase queries",
+    "json_token_overlap": {
+      "exact_top1": 1.0,
+      "paraphrase_top1": 0.3333,
+      "paraphrase_top3": 0.3333
+    },
+    "agent_memory_lexical": {
+      "exact_top1": 1.0,
+      "paraphrase_top1": 0.3333,
+      "paraphrase_top3": 0.3333,
+      "median_query_latency_ms": 0.244
+    },
+    "agent_memory_gemini_hybrid": {
+      "model": "gemini-embedding-2",
+      "dimensions": 768,
+      "exact_top1": 1.0,
+      "paraphrase_top1": 0.4167,
+      "paraphrase_top3": 0.75,
+      "median_query_latency_ms": 586.301
+    }
+  },
+  "environment_note": "Single local Apple Silicon run; latency includes synchronous Gemini query embedding. This is not LongMemEval, LoCoMo, or a market comparison.",
+  "verification": {
+    "tests_passed": 278,
+    "tests_skipped": 1,
+    "coverage_percent": 89.16,
+    "ruff": "pass",
+    "format": "pass",
+    "mypy_strict": "pass",
+    "bandit": "pass"
+  }
+}

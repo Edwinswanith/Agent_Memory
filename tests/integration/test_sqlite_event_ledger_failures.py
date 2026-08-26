@@ -13,6 +13,7 @@ import pytest
 
 from agent_context_engine import (
     DOMAIN_SEPARATOR,
+    GENESIS_HASH,
     DuplicateEventError,
     EventEnvelope,
     IntegrityReason,
@@ -184,6 +185,206 @@ def test_empty_chain_replays_and_verifies_cleanly(
 
     assert list(ledger.replay(namespace=NAMESPACE_A)) == []
     assert ledger.verify(namespace=NAMESPACE_A) is True
+
+
+@pytest.mark.parametrize("after_position", [True, 1.5, -1])
+def test_replay_from_rejects_invalid_positions(
+    tmp_path: Path,
+    ledger_factory: Callable[..., SQLiteEventLedger],
+    after_position: object,
+) -> None:
+    ledger = ledger_factory(tmp_path / "ledger.sqlite3")
+
+    with pytest.raises((TypeError, ValueError), match="after_position"):
+        ledger.replay_from(
+            namespace=NAMESPACE_A,
+            after_position=after_position,
+            previous_hash=GENESIS_HASH,
+        )
+
+
+@pytest.mark.parametrize("previous_hash", [None, "short", "z" * 64])
+def test_replay_from_rejects_invalid_checkpoint_hashes(
+    tmp_path: Path,
+    ledger_factory: Callable[..., SQLiteEventLedger],
+    previous_hash: object,
+) -> None:
+    ledger = ledger_factory(tmp_path / "ledger.sqlite3")
+
+    with pytest.raises((TypeError, ValueError), match="previous_hash"):
+        ledger.replay_from(
+            namespace=NAMESPACE_A,
+            after_position=0,
+            previous_hash=previous_hash,
+        )
+
+
+@pytest.mark.parametrize(
+    ("after_position", "previous_hash"),
+    [(1, GENESIS_HASH), (0, "f" * 64)],
+)
+def test_replay_from_rejects_a_nonempty_checkpoint_for_an_empty_ledger(
+    tmp_path: Path,
+    ledger_factory: Callable[..., SQLiteEventLedger],
+    after_position: int,
+    previous_hash: str,
+) -> None:
+    ledger = ledger_factory(tmp_path / "ledger.sqlite3")
+
+    with pytest.raises(LedgerIntegrityError) as raised:
+        ledger.replay_from(
+            namespace=NAMESPACE_A,
+            after_position=after_position,
+            previous_hash=previous_hash,
+        )
+
+    assert raised.value.reason is IntegrityReason.HEAD_MISMATCH
+
+
+def test_replay_from_rejects_missing_head_and_checkpoint_ahead_of_head(
+    tmp_path: Path,
+    ledger_factory: Callable[..., SQLiteEventLedger],
+) -> None:
+    database = tmp_path / "ledger.sqlite3"
+    ledger = ledger_factory(database)
+    ledger.append(make_event("evt-0001"), idempotency_key="delivery-0001")
+    _execute(database, "DELETE FROM ledger_heads")
+
+    with pytest.raises(LedgerIntegrityError) as missing:
+        ledger.replay_from(
+            namespace=NAMESPACE_A,
+            after_position=0,
+            previous_hash=GENESIS_HASH,
+        )
+    assert missing.value.reason is IntegrityReason.HEAD_MISMATCH
+
+    _execute(
+        database,
+        "INSERT INTO ledger_heads (namespace, epoch_id, position, event_hash) VALUES (?, ?, ?, ?)",
+        (NAMESPACE_A, ledger.epoch_id, 1, "f" * 64),
+    )
+    with pytest.raises(LedgerIntegrityError) as ahead:
+        ledger.replay_from(
+            namespace=NAMESPACE_A,
+            after_position=2,
+            previous_hash="f" * 64,
+        )
+    assert ahead.value.reason is IntegrityReason.HEAD_MISMATCH
+
+
+def test_replay_from_requires_genesis_for_position_zero_and_matching_checkpoint(
+    tmp_path: Path,
+    ledger_factory: Callable[..., SQLiteEventLedger],
+) -> None:
+    ledger = ledger_factory(tmp_path / "ledger.sqlite3")
+    stored = ledger.append(make_event("evt-0001"), idempotency_key="delivery-0001")
+
+    with pytest.raises(LedgerIntegrityError) as genesis:
+        ledger.replay_from(
+            namespace=NAMESPACE_A,
+            after_position=0,
+            previous_hash="f" * 64,
+        )
+    assert genesis.value.reason is IntegrityReason.PREDECESSOR_MISMATCH
+
+    with pytest.raises(LedgerIntegrityError) as checkpoint:
+        ledger.replay_from(
+            namespace=NAMESPACE_A,
+            after_position=1,
+            previous_hash="f" * 64,
+        )
+    assert checkpoint.value.reason is IntegrityReason.PREDECESSOR_MISMATCH
+    assert stored.event_hash != "f" * 64
+
+
+@pytest.mark.parametrize(
+    ("tamper", "expected_reason"),
+    [
+        ("position_gap", IntegrityReason.POSITION_GAP),
+        ("predecessor", IntegrityReason.PREDECESSOR_MISMATCH),
+        ("event_id", IntegrityReason.EVENT_ID_MISMATCH),
+        ("scope", IntegrityReason.SCOPE_MISMATCH),
+        ("hash", IntegrityReason.HASH_MISMATCH),
+        ("head", IntegrityReason.HEAD_MISMATCH),
+    ],
+)
+def test_replay_from_rejects_tampered_suffixes(
+    tmp_path: Path,
+    ledger_factory: Callable[..., SQLiteEventLedger],
+    tamper: str,
+    expected_reason: IntegrityReason,
+) -> None:
+    database = tmp_path / "ledger.sqlite3"
+    ledger = ledger_factory(database)
+    first = ledger.append(make_event("evt-0001"), idempotency_key="delivery-0001")
+    ledger.append(make_event("evt-0002"), idempotency_key="delivery-0002")
+    if tamper == "position_gap":
+        _execute(database, "UPDATE ledger_events SET position = 3 WHERE position = 2")
+        _execute(database, "UPDATE ledger_heads SET position = 3")
+    elif tamper == "predecessor":
+        _execute(
+            database, "UPDATE ledger_events SET previous_hash = ? WHERE position = 2", ("f" * 64,)
+        )
+    elif tamper == "event_id":
+        _execute(database, "UPDATE ledger_events SET event_id = 'indexed-other' WHERE position = 2")
+    elif tamper == "scope":
+        replacement = make_event("evt-0002", namespace=NAMESPACE_B)
+        _execute(
+            database,
+            "UPDATE ledger_events SET canonical_bytes = ? WHERE position = 2",
+            (canonical_serialize(replacement),),
+        )
+    elif tamper == "hash":
+        _execute(
+            database, "UPDATE ledger_events SET event_hash = ? WHERE position = 2", ("f" * 64,)
+        )
+        _execute(database, "UPDATE ledger_heads SET event_hash = ?", ("f" * 64,))
+    else:
+        _execute(database, "UPDATE ledger_heads SET position = 3")
+
+    with pytest.raises(LedgerIntegrityError) as raised:
+        ledger.replay_from(
+            namespace=NAMESPACE_A,
+            after_position=1,
+            previous_hash=first.event_hash,
+        )
+
+    assert raised.value.reason is expected_reason
+
+
+def test_idempotent_append_rejects_an_impossible_missing_verified_head(
+    tmp_path: Path,
+    ledger_factory: Callable[..., SQLiteEventLedger],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ledger = ledger_factory(tmp_path / "ledger.sqlite3")
+    event = make_event("evt-0001")
+    ledger.append(event, idempotency_key="delivery-0001")
+    monkeypatch.setattr(ledger, "_append_head", lambda connection, namespace: (None, 1))
+
+    with pytest.raises(LedgerIntegrityError) as raised:
+        ledger.append(event, idempotency_key="delivery-0001")
+
+    assert raised.value.reason is IntegrityReason.HEAD_MISMATCH
+
+
+def test_same_connection_head_mismatch_falls_back_to_full_verification(
+    tmp_path: Path,
+    ledger_factory: Callable[..., SQLiteEventLedger],
+) -> None:
+    ledger = ledger_factory(tmp_path / "ledger.sqlite3")
+    ledger.append(make_event("evt-0001"), idempotency_key="delivery-0001")
+    ledger._connection.execute("UPDATE ledger_heads SET event_hash = ?", ("f" * 64,))
+
+    with pytest.raises(LedgerIntegrityError) as raised:
+        ledger.append(make_event("evt-0002"), idempotency_key="delivery-0002")
+
+    assert raised.value.reason is IntegrityReason.HEAD_MISMATCH
+
+
+def test_missing_sqlite_scalar_row_is_an_explicit_database_error() -> None:
+    with pytest.raises(sqlite3.DatabaseError, match="expected one SQLite scalar row"):
+        sqlite_ledger_module._first_value(None)
 
 
 def test_nested_list_content_round_trips_through_sqlite(
