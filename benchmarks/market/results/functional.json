@@ -19,7 +19,7 @@
       "qdrant-client": "1.19.0"
     },
     "python": "3.11.9",
-    "source_tree_sha256": "d5e7869ccb0a2111bf60e520ab4cf41465d2fd8cd5d1b4d3911b28e2ffc0e996",
+    "source_tree_sha256": "4228a2a3a0a00cd9d87a8d0fe358894abe991e6cee071033f5a5f86a6760885f",
     "uv": "0.12.5"
   },
   "queries": 33,
@@ -1124,15 +1124,15 @@
           "top3": 1.0
         },
         "multi_evidence": {
-          "both_in_top3": 0.6667,
+          "both_in_top3": 1.0,
           "cases": [
             {
               "name": "multi-contact",
-              "pass": false,
+              "pass": true,
               "top3": [
                 "timezone",
-                "loyalty",
-                "seat"
+                "contact",
+                "accessibility"
               ]
             },
             {
@@ -1150,7 +1150,7 @@
               "top3": [
                 "support-workaround",
                 "support-owner-northstar",
-                "support-owner-phoenix"
+                "project-owner"
               ]
             }
           ]
@@ -1172,7 +1172,7 @@
               "top3": [
                 "contact",
                 "recovery-method",
-                "diet"
+                "timezone"
               ]
             },
             {
@@ -1181,7 +1181,7 @@
               "top3": [
                 "timezone",
                 "contact",
-                "seat"
+                "passport-current"
               ]
             },
             {
@@ -1217,7 +1217,7 @@
               "top3": [
                 "support-workaround",
                 "support-plan-old",
-                "support-device"
+                "support-plan-current"
               ]
             },
             {

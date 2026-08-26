@@ -47,8 +47,11 @@ from agent_context_engine.memory import (
     MemorySearchResult,
     MemoryTrust,
     QuarantinedProjectionEvent,
+    QueryProfile,
+    RetrievalWeights,
     RollingSummary,
     SQLiteMemoryEngine,
+    retrieval_weights,
     route_memory_query,
 )
 from agent_context_engine.store import SQLiteEventLedger
@@ -91,6 +94,8 @@ __all__ = (
     "MemoryTrust",
     "ProjectionError",
     "QuarantinedProjectionEvent",
+    "QueryProfile",
+    "RetrievalWeights",
     "RollingSummary",
     "SQLiteEventLedger",
     "SQLiteMemoryEngine",
@@ -100,5 +105,6 @@ __all__ = (
     "__version__",
     "canonical_serialize",
     "compute_event_hash",
+    "retrieval_weights",
     "route_memory_query",
 )

@@ -25,6 +25,7 @@ from agent_context_engine.memory.model import (
     MemorySearchResult,
     MemoryTrust,
 )
+from agent_context_engine.memory.retrieval import retrieval_weights
 
 _MEMORY_EVENT_TYPES = frozenset({"memory.observed", "memory.corrected", "memory.forgotten"})
 _CLAIM_EVENT_TYPES = frozenset({"claim.observed", "claim.corrected", "claim.retracted"})
@@ -426,6 +427,7 @@ class SQLiteMemoryProjection:
             )
 
         _, query_vector = semantic_vector
+        weights = retrieval_weights(query)
         semantic_ranked = sorted(
             (
                 (_dot(query_vector, _decode_vector(row["vector"], int(row["dimensions"]))), row)
@@ -439,10 +441,14 @@ class SQLiteMemoryProjection:
         fused_scores: dict[str, float] = {}
         records: dict[str, MemoryRecord] = {}
         positions: dict[str, int] = {}
-        for ranking in (lexical_ranked[:fusion_depth], semantic_ranked[:fusion_depth]):
+        weighted_rankings = (
+            (weights.lexical, lexical_ranked[:fusion_depth]),
+            (weights.semantic, semantic_ranked[:fusion_depth]),
+        )
+        for channel_weight, ranking in weighted_rankings:
             for rank, (_, row) in enumerate(ranking, start=1):
                 memory_id = str(row["memory_id"])
-                fused_scores[memory_id] = fused_scores.get(memory_id, 0.0) + 1.0 / (
+                fused_scores[memory_id] = fused_scores.get(memory_id, 0.0) + channel_weight / (
                     _RRF_RANK_CONSTANT + rank
                 )
                 records[memory_id] = _record_from_row(row)
@@ -457,6 +463,7 @@ class SQLiteMemoryProjection:
                 memory=records[memory_id],
                 score=fused_scores[memory_id],
                 channel="hybrid",
+                profile=weights.profile.value,
             )
             for memory_id in ordered[:top_k]
         )

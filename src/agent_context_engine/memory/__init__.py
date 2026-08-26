@@ -15,6 +15,7 @@ from agent_context_engine.memory.model import (
     MemoryTrust,
     RollingSummary,
 )
+from agent_context_engine.memory.retrieval import QueryProfile, RetrievalWeights, retrieval_weights
 from agent_context_engine.memory.routing import MemoryIntent, MemoryQueryRoute, route_memory_query
 from agent_context_engine.memory.sqlite_projection import QuarantinedProjectionEvent
 
@@ -33,7 +34,10 @@ __all__ = (
     "MemorySearchResult",
     "MemoryTrust",
     "QuarantinedProjectionEvent",
+    "QueryProfile",
+    "RetrievalWeights",
     "RollingSummary",
     "SQLiteMemoryEngine",
+    "retrieval_weights",
     "route_memory_query",
 )

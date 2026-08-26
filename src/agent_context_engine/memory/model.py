@@ -135,6 +135,7 @@ class MemorySearchResult:
     memory: MemoryRecord
     score: float
     channel: str = "lexical"
+    profile: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
