@@ -13,7 +13,9 @@ from agent_context_engine.memory.model import (
     MemoryRecord,
     MemorySearchResult,
     MemoryTrust,
+    RollingSummary,
 )
+from agent_context_engine.memory.routing import MemoryIntent, MemoryQueryRoute, route_memory_query
 from agent_context_engine.memory.sqlite_projection import QuarantinedProjectionEvent
 
 __all__ = (
@@ -25,9 +27,13 @@ __all__ = (
     "EmbeddingProvider",
     "GeminiEmbeddingProvider",
     "IdentityScope",
+    "MemoryIntent",
+    "MemoryQueryRoute",
     "MemoryRecord",
     "MemorySearchResult",
     "MemoryTrust",
     "QuarantinedProjectionEvent",
+    "RollingSummary",
     "SQLiteMemoryEngine",
+    "route_memory_query",
 )

@@ -32,6 +32,7 @@ from agent_context_engine.memory.model import (
     MemoryRecord,
     MemorySearchResult,
     MemoryTrust,
+    RollingSummary,
     _identifier,
 )
 from agent_context_engine.memory.sqlite_projection import (
@@ -327,6 +328,53 @@ class SQLiteMemoryEngine:
             )
             lineage = self._projection.claim_lineage(self.namespace, resolved_claim_id)
         return ClaimExplanation(claim=claim, source_event=source_event, lineage=lineage)
+
+    def rolling_summary(
+        self,
+        *,
+        subject_id: str | None = None,
+        max_entries: int = 100,
+    ) -> RollingSummary:
+        """Return a compact projection of the latest recorded active claims."""
+
+        if (
+            not isinstance(max_entries, int)
+            or isinstance(max_entries, bool)
+            or not 1 <= max_entries <= 1000
+        ):
+            raise ValueError("max_entries must be an integer from 1 through 1000")
+        resolved_subject = (
+            None if subject_id is None else _identifier(subject_id, field="subject_id")
+        )
+        with self._lock:
+            self._require_open()
+            self._synchronize()
+            entries = self._projection.rolling_claims(
+                self.namespace,
+                subject_id=resolved_subject,
+                limit=max_entries,
+            )
+        text = json.dumps(
+            {
+                "rolling_summary": [
+                    {
+                        "predicate": entry.predicate,
+                        "subject_id": entry.subject_id,
+                        "value": entry.value,
+                        "value_type": entry.value_type,
+                    }
+                    for entry in entries
+                ]
+            },
+            ensure_ascii=False,
+            separators=(",", ":"),
+            sort_keys=True,
+        )
+        return RollingSummary(
+            text=text,
+            entries=entries,
+            estimated_tokens=(len(text) + 3) // 4,
+        )
 
     def search(self, query: str, *, top_k: int = 5) -> tuple[MemorySearchResult, ...]:
         """Search active memory records inside the authenticated namespace."""

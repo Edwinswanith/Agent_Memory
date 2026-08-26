@@ -41,11 +41,15 @@ from agent_context_engine.memory import (
     EmbeddingProvider,
     GeminiEmbeddingProvider,
     IdentityScope,
+    MemoryIntent,
+    MemoryQueryRoute,
     MemoryRecord,
     MemorySearchResult,
     MemoryTrust,
     QuarantinedProjectionEvent,
+    RollingSummary,
     SQLiteMemoryEngine,
+    route_memory_query,
 )
 from agent_context_engine.store import SQLiteEventLedger
 
@@ -79,12 +83,15 @@ __all__ = (
     "LedgerIntegrityError",
     "LedgerUnavailableError",
     "MemoryEngineError",
+    "MemoryIntent",
     "MemoryNotFoundError",
+    "MemoryQueryRoute",
     "MemoryRecord",
     "MemorySearchResult",
     "MemoryTrust",
     "ProjectionError",
     "QuarantinedProjectionEvent",
+    "RollingSummary",
     "SQLiteEventLedger",
     "SQLiteMemoryEngine",
     "SourceType",
@@ -93,4 +100,5 @@ __all__ = (
     "__version__",
     "canonical_serialize",
     "compute_event_hash",
+    "route_memory_query",
 )

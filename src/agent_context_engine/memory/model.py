@@ -120,6 +120,15 @@ class ClaimExplanation:
 
 
 @dataclass(frozen=True, slots=True)
+class RollingSummary:
+    """Compact latest-state text plus its attributable claim versions."""
+
+    text: str
+    entries: tuple[ClaimRecord, ...]
+    estimated_tokens: int
+
+
+@dataclass(frozen=True, slots=True)
 class MemorySearchResult:
     """A projected memory candidate and its channel-specific relevance."""
 

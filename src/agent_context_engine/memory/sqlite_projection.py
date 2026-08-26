@@ -157,6 +157,9 @@ class SQLiteMemoryProjection:
             connection.execute("DELETE FROM memory_embeddings WHERE namespace = ?", (namespace,))
             connection.execute("DELETE FROM claim_versions WHERE namespace = ?", (namespace,))
             connection.execute(
+                "DELETE FROM rolling_claim_summary WHERE namespace = ?", (namespace,)
+            )
+            connection.execute(
                 "DELETE FROM memory_projection_quarantine WHERE namespace = ?",
                 (namespace,),
             )
@@ -317,6 +320,48 @@ class SQLiteMemoryProjection:
                 next_id = claim.supersedes
         lineage.reverse()
         return tuple(lineage)
+
+    def rolling_claims(
+        self,
+        namespace: str,
+        *,
+        subject_id: str | None,
+        limit: int,
+    ) -> tuple[ClaimRecord, ...]:
+        """Return active latest-recorded claims in deterministic key order."""
+
+        with self._lock:
+            self._require_open()
+            if subject_id is None:
+                rows = self._connection.execute(
+                    """
+                    SELECT versions.*
+                    FROM rolling_claim_summary AS summary
+                    JOIN claim_versions AS versions
+                      ON versions.namespace = summary.namespace
+                     AND versions.claim_id = summary.claim_id
+                    WHERE summary.namespace = ? AND summary.status = 'active'
+                    ORDER BY summary.subject_id, summary.predicate
+                    LIMIT ?
+                    """,
+                    (namespace, limit),
+                ).fetchall()
+            else:
+                rows = self._connection.execute(
+                    """
+                    SELECT versions.*
+                    FROM rolling_claim_summary AS summary
+                    JOIN claim_versions AS versions
+                      ON versions.namespace = summary.namespace
+                     AND versions.claim_id = summary.claim_id
+                    WHERE summary.namespace = ? AND summary.subject_id = ?
+                      AND summary.status = 'active'
+                    ORDER BY summary.subject_id, summary.predicate
+                    LIMIT ?
+                    """,
+                    (namespace, subject_id, limit),
+                ).fetchall()
+        return tuple(_claim_from_row(row) for row in rows)
 
     def search(
         self,
@@ -502,6 +547,15 @@ class SQLiteMemoryProjection:
                 transaction_from, transaction_to
             );
 
+            CREATE TABLE IF NOT EXISTS rolling_claim_summary (
+                namespace TEXT NOT NULL,
+                subject_id TEXT NOT NULL,
+                predicate TEXT NOT NULL,
+                claim_id TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('active', 'retracted')),
+                PRIMARY KEY (namespace, subject_id, predicate)
+            ) STRICT;
+
             CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(
                 scope_token,
                 namespace UNINDEXED,
@@ -686,6 +740,23 @@ class SQLiteMemoryProjection:
             )
         except sqlite3.IntegrityError:
             raise ProjectionError() from None
+        connection.execute(
+            """
+            INSERT INTO rolling_claim_summary (
+                namespace, subject_id, predicate, claim_id, status
+            ) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(namespace, subject_id, predicate) DO UPDATE SET
+                claim_id = excluded.claim_id,
+                status = excluded.status
+            """,
+            (
+                event.namespace,
+                payload["subject_id"],
+                payload["predicate"],
+                payload["claim_id"],
+                payload["status"].value,
+            ),
+        )
 
     def _apply_memory_event(
         self,
