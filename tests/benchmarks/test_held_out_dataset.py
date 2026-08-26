@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import json
 from collections import Counter
 from pathlib import Path
 
+import pytest
 from benchmarks.market.dataset import (
     REQUIRED_FAMILIES,
     DatasetError,
+    case_from_payload,
     load_cases,
     validate_dataset,
     verify_dataset_manifest,
@@ -74,3 +77,20 @@ def test_validator_rejects_duplicate_case_ids() -> None:
         assert "duplicate case_id" in str(error)
     else:
         raise AssertionError("duplicate case IDs must fail validation")
+
+
+def test_case_parser_reports_invalid_typed_temporal_query_as_dataset_error() -> None:
+    payload = json.loads(
+        (DATA_ROOT / "development.jsonl").read_text(encoding="utf-8").splitlines()[0]
+    )
+    payload["family"] = "temporal"
+    payload["memories"][0]["state_key"] = "typed_state"
+    payload["claim_query"] = {
+        "mode": "as_of",
+        "predicate": "typed_state",
+        "subject_id": "service:atlas",
+        "valid_at": "2026-03-15T00:00:00",
+    }
+
+    with pytest.raises(DatasetError, match="claim_query is invalid"):
+        case_from_payload(payload)

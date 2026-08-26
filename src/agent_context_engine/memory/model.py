@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 
 from agent_context_engine.domain import MAX_IDENTIFIER_LENGTH, SourceType, StoredEvent
@@ -36,12 +36,57 @@ class ClaimStatus(StrEnum):
     RETRACTED = "retracted"
 
 
+class ClaimQueryMode(StrEnum):
+    """Typed temporal resolution mode selected outside untrusted memory text."""
+
+    CURRENT = "current"
+    AS_OF = "as_of"
+    AS_KNOWN_AT = "as_known_at"
+
+
 class ContextMode(StrEnum):
     """Prompt-detail tradeoffs for compiled memory context."""
 
     COMPACT = "compact"
     ATTRIBUTED = "attributed"
     AUDIT = "audit"
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimQuery:
+    """Structured current, valid-time, or transaction-time claim request."""
+
+    subject_id: str
+    predicate: str
+    mode: ClaimQueryMode
+    valid_at: datetime | None = None
+    known_at: datetime | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "subject_id", _identifier(self.subject_id, field="subject_id"))
+        object.__setattr__(self, "predicate", _identifier(self.predicate, field="predicate"))
+        if not isinstance(self.mode, ClaimQueryMode):
+            raise TypeError("mode must be a ClaimQueryMode")
+        valid_at = _query_datetime(self.valid_at, field="valid_at")
+        known_at = _query_datetime(self.known_at, field="known_at")
+        if self.mode is ClaimQueryMode.CURRENT and (valid_at is not None or known_at is not None):
+            raise ValueError("current claim query cannot include valid_at or known_at")
+        if self.mode is ClaimQueryMode.AS_OF and (valid_at is None or known_at is not None):
+            raise ValueError("as_of claim query requires valid_at and forbids known_at")
+        if self.mode is ClaimQueryMode.AS_KNOWN_AT and known_at is None:
+            raise ValueError("as_known_at claim query requires known_at")
+        object.__setattr__(self, "valid_at", valid_at)
+        object.__setattr__(self, "known_at", known_at)
+
+
+def _query_datetime(value: datetime | None, *, field: str) -> datetime | None:
+    if value is None:
+        return None
+    if not isinstance(value, datetime):
+        raise TypeError(f"{field} must be a datetime or None")
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError(f"{field} must be timezone-aware")
+    return value.astimezone(UTC)
 
 
 @dataclass(frozen=True, slots=True)

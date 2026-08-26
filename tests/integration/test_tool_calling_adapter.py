@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -55,6 +56,10 @@ def test_tool_calling_adapter_runs_remember_search_and_context_end_to_end(
     assert searched["results"][0]["memory"]["memory_id"] == "diet"
     assert "untrusted_memory_evidence" in compiled["context"]
     assert {definition["name"] for definition in tools.tool_definitions} == {
+        "memory_explain_claim",
+        "memory_get_claim_as_known_at",
+        "memory_get_claim_as_of",
+        "memory_get_current_claim",
         "memory_remember",
         "memory_search",
         "memory_compile_context",
@@ -73,5 +78,92 @@ def test_tool_calling_adapter_rejects_model_controlled_scope_and_missing_operati
             )
         with pytest.raises(ValueError, match="operation_id"):
             tools.execute("memory_remember", {"text": "fact"})
+    finally:
+        engine.close()
+
+
+def test_tool_calling_adapter_resolves_current_historical_and_knowledge_time_claims(
+    tmp_path: Path,
+) -> None:
+    engine, tools = adapter(tmp_path)
+    valid_from = datetime(2026, 1, 1, tzinfo=UTC)
+    changed_at = datetime(2026, 7, 1, tzinfo=UTC)
+    try:
+        original = engine.remember_claim(
+            subject_id="project:atlas",
+            predicate="production_region",
+            value="eu-west-1",
+            claim_id="atlas-region-eu",
+            operation_id="claim-original",
+            valid_from=valid_from,
+        )
+        corrected = engine.correct_claim(
+            original.claim_id,
+            "us-east-1",
+            claim_id="atlas-region-us",
+            operation_id="claim-corrected",
+            valid_from=changed_at,
+        )
+        current = json.loads(
+            tools.execute(
+                "memory_get_current_claim",
+                {"subject_id": "project:atlas", "predicate": "production_region"},
+            )
+        )
+        historical = json.loads(
+            tools.execute(
+                "memory_get_claim_as_of",
+                {
+                    "subject_id": "project:atlas",
+                    "predicate": "production_region",
+                    "valid_at": (changed_at - timedelta(days=1)).isoformat(),
+                },
+            )
+        )
+        known = json.loads(
+            tools.execute(
+                "memory_get_claim_as_known_at",
+                {
+                    "subject_id": "project:atlas",
+                    "predicate": "production_region",
+                    "known_at": corrected.transaction_from.isoformat(),
+                    "valid_at": changed_at.isoformat(),
+                },
+            )
+        )
+        explanation = json.loads(
+            tools.execute("memory_explain_claim", {"claim_id": corrected.claim_id})
+        )
+    finally:
+        engine.close()
+
+    assert current["claim"]["claim_id"] == corrected.claim_id
+    assert historical["claim"]["claim_id"] == original.claim_id
+    assert known["claim"]["claim_id"] == corrected.claim_id
+    assert explanation["claim"]["source_event_hash"] == corrected.source_event_hash
+    assert explanation["lineage_claim_ids"] == [original.claim_id, corrected.claim_id]
+
+
+def test_temporal_tools_reject_model_controlled_scope_and_naive_datetime(tmp_path: Path) -> None:
+    engine, tools = adapter(tmp_path)
+    try:
+        with pytest.raises(ValueError, match="unsupported"):
+            tools.execute(
+                "memory_get_current_claim",
+                {
+                    "subject_id": "project:atlas",
+                    "predicate": "production_region",
+                    "namespace": "tenant:other",
+                },
+            )
+        with pytest.raises(ValueError, match="timezone-aware"):
+            tools.execute(
+                "memory_get_claim_as_of",
+                {
+                    "subject_id": "project:atlas",
+                    "predicate": "production_region",
+                    "valid_at": "2026-03-15T00:00:00",
+                },
+            )
     finally:
         engine.close()

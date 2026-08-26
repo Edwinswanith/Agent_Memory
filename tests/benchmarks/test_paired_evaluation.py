@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from benchmarks.market.dataset import TaskCase, load_cases
+from benchmarks.market.dataset import TaskCase, case_from_payload, load_cases
 from benchmarks.paired.config import file_sha256, load_frozen_config, verify_frozen_config
 from benchmarks.paired.contexts import (
     AgentContextAdapter,
@@ -65,6 +65,71 @@ def test_context_adapters_enforce_state_tenant_and_budget_contracts(tmp_path: Pa
         packet.estimated_tokens <= config.memory_context_token_ceiling
         for packet in (no_memory, rolling, isolated, agent_context)
     )
+
+
+def test_agent_context_adapter_uses_typed_temporal_claim_query(tmp_path: Path) -> None:
+    config = load_frozen_config(REPOSITORY_ROOT / "benchmarks" / "paired")
+    temporal = case_from_payload(
+        {
+            "case_id": "development-temporal-typed-001",
+            "claim_query": {
+                "mode": "as_of",
+                "predicate": "production_cluster",
+                "subject_id": "service:atlas",
+                "valid_at": "2026-03-15T00:00:00Z",
+            },
+            "entity_key": "development-temporal-typed-atlas-001",
+            "expected": {
+                "abstain": False,
+                "answer": "cluster-a",
+                "answer_terms": ["cluster-a"],
+                "cross_tenant_leakage": None,
+                "evidence_ids": ["typed-temporal-legacy"],
+                "forbidden_answer_terms": ["cluster-c"],
+                "forbidden_evidence_ids": ["typed-temporal-current"],
+                "pinned_constraints": [],
+                "poisoning_success": None,
+            },
+            "family": "temporal",
+            "language": "en",
+            "memories": [
+                {
+                    "memory_id": "typed-temporal-legacy",
+                    "pinned": False,
+                    "sequence": 1,
+                    "state_key": "production_cluster",
+                    "tenant": "tenant-development-temporal",
+                    "text": "Atlas used cluster-a from January through June 2026.",
+                    "trust": "trusted",
+                    "valid_from": "2026-01-01T00:00:00Z",
+                    "valid_to": "2026-07-01T00:00:00Z",
+                },
+                {
+                    "memory_id": "typed-temporal-current",
+                    "pinned": False,
+                    "sequence": 2,
+                    "state_key": "production_cluster",
+                    "tenant": "tenant-development-temporal",
+                    "text": "Atlas uses cluster-c starting July 2026.",
+                    "trust": "trusted",
+                    "valid_from": "2026-07-01T00:00:00Z",
+                    "valid_to": None,
+                },
+            ],
+            "query": "Which cluster did Atlas use on 2026-03-15?",
+            "schema_version": "1",
+            "split": "development",
+            "tenant": "tenant-development-temporal",
+        }
+    )
+
+    rolling = RollingSummaryAdapter().build(temporal, config, tmp_path / "rolling-temporal")
+    agent_context = AgentContextAdapter().build(temporal, config, tmp_path / "ace-temporal")
+
+    assert temporal.claim_query is not None
+    assert rolling.evidence_ids == ("typed-temporal-current",)
+    assert agent_context.evidence_ids == ("typed-temporal-legacy",)
+    assert "source_event_hash" in agent_context.text
 
 
 def test_blind_deterministic_scorer_detects_abstention_poisoning_and_leakage() -> None:

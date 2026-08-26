@@ -6,6 +6,8 @@ import pytest
 
 from agent_context_engine import (
     AppendContext,
+    ClaimQuery,
+    ClaimQueryMode,
     ClaimRecord,
     ClaimStatus,
     IdentityScope,
@@ -81,3 +83,67 @@ def test_claim_record_exposes_structured_bitemporal_provenance() -> None:
     assert claim.value == "Ada"
     assert claim.status is ClaimStatus.ACTIVE
     assert claim.valid_to is None
+
+
+def test_claim_query_enforces_typed_temporal_modes() -> None:
+    timestamp = datetime(2026, 3, 15, tzinfo=UTC)
+
+    current = ClaimQuery(
+        subject_id="project:atlas",
+        predicate="production_region",
+        mode=ClaimQueryMode.CURRENT,
+    )
+    historical = ClaimQuery(
+        subject_id="project:atlas",
+        predicate="production_region",
+        mode=ClaimQueryMode.AS_OF,
+        valid_at=timestamp,
+    )
+    known = ClaimQuery(
+        subject_id="project:atlas",
+        predicate="production_region",
+        mode=ClaimQueryMode.AS_KNOWN_AT,
+        valid_at=timestamp,
+        known_at=timestamp,
+    )
+
+    assert current.valid_at is None
+    assert historical.valid_at == timestamp
+    assert known.known_at == timestamp
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        ClaimQuery(
+            subject_id="project:atlas",
+            predicate="production_region",
+            mode=ClaimQueryMode.AS_OF,
+            valid_at=datetime(2026, 3, 15, tzinfo=UTC),
+        ),
+    ],
+)
+def test_claim_query_is_immutable(query: ClaimQuery) -> None:
+    with pytest.raises((AttributeError, TypeError)):
+        query.subject_id = "changed"  # type: ignore[misc]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"mode": ClaimQueryMode.AS_OF},
+        {"mode": ClaimQueryMode.CURRENT, "valid_at": datetime(2026, 3, 15, tzinfo=UTC)},
+        {"mode": ClaimQueryMode.AS_KNOWN_AT},
+        {
+            "mode": ClaimQueryMode.AS_OF,
+            "valid_at": datetime(2026, 3, 15),
+        },
+    ],
+)
+def test_claim_query_rejects_invalid_mode_field_combinations(kwargs: dict[str, object]) -> None:
+    with pytest.raises((TypeError, ValueError)):
+        ClaimQuery(
+            subject_id="project:atlas",
+            predicate="production_region",
+            **kwargs,  # type: ignore[arg-type]
+        )

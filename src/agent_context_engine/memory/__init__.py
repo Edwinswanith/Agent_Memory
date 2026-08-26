@@ -6,6 +6,8 @@ from agent_context_engine.memory.gemini import GeminiEmbeddingProvider
 from agent_context_engine.memory.model import (
     AppendContext,
     ClaimExplanation,
+    ClaimQuery,
+    ClaimQueryMode,
     ClaimRecord,
     ClaimStatus,
     CompiledContext,
@@ -41,6 +43,8 @@ __all__ = (
     "AuthorizationStatus",
     "BranchState",
     "ClaimExplanation",
+    "ClaimQuery",
+    "ClaimQueryMode",
     "ClaimRecord",
     "ClaimStatus",
     "CompiledContext",

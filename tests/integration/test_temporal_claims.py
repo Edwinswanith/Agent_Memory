@@ -7,6 +7,8 @@ import pytest
 
 from agent_context_engine import (
     AppendContext,
+    ClaimQuery,
+    ClaimQueryMode,
     ClaimRecord,
     ClaimStatus,
     EventEnvelope,
@@ -119,6 +121,45 @@ def test_get_as_known_at_does_not_retroactively_apply_late_correction(tmp_path: 
 
     assert previously_known is not None and previously_known.claim_id == original.claim_id
     assert subsequently_known == corrected
+
+
+def test_typed_claim_query_routes_current_valid_and_knowledge_time(tmp_path: Path) -> None:
+    with engine(tmp_path) as memory:
+        original, corrected = _region_history(memory)
+        known_before_correction = (
+            original.transaction_from + (corrected.transaction_from - original.transaction_from) / 2
+        )
+
+        current = memory.resolve_claim(
+            ClaimQuery(
+                subject_id="project:atlas",
+                predicate="production_region",
+                mode=ClaimQueryMode.CURRENT,
+            )
+        )
+        historical = memory.resolve_claim(
+            ClaimQuery(
+                subject_id="project:atlas",
+                predicate="production_region",
+                mode=ClaimQueryMode.AS_OF,
+                valid_at=VALID_CORRECTION - timedelta(seconds=1),
+            )
+        )
+        previously_known = memory.resolve_claim(
+            ClaimQuery(
+                subject_id="project:atlas",
+                predicate="production_region",
+                mode=ClaimQueryMode.AS_KNOWN_AT,
+                valid_at=VALID_CORRECTION + timedelta(days=1),
+                known_at=known_before_correction,
+            )
+        )
+        with pytest.raises(TypeError, match="ClaimQuery"):
+            memory.resolve_claim("current")  # type: ignore[arg-type]
+
+    assert current == corrected
+    assert historical is not None and historical.claim_id == original.claim_id
+    assert previously_known is not None and previously_known.claim_id == original.claim_id
 
 
 def test_explicit_valid_to_and_retraction_produce_correct_abstention(tmp_path: Path) -> None:

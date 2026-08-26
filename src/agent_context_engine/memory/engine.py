@@ -26,6 +26,8 @@ from agent_context_engine.memory.embedding import EmbeddingProvider
 from agent_context_engine.memory.model import (
     AppendContext,
     ClaimExplanation,
+    ClaimQuery,
+    ClaimQueryMode,
     ClaimRecord,
     ClaimStatus,
     CompiledContext,
@@ -262,6 +264,28 @@ class SQLiteMemoryEngine:
         """Return the currently valid claim using the latest verified knowledge."""
 
         return self.get_as_of(subject_id, predicate, datetime.now(UTC))
+
+    def resolve_claim(self, query: ClaimQuery) -> ClaimRecord | None:
+        """Resolve a typed claim request without parsing temporal meaning from text."""
+
+        if not isinstance(query, ClaimQuery):
+            raise TypeError("query must be a ClaimQuery")
+        if query.mode is ClaimQueryMode.CURRENT:
+            return self.get_current(query.subject_id, query.predicate)
+        if query.mode is ClaimQueryMode.AS_OF:
+            return self.get_as_of(
+                query.subject_id,
+                query.predicate,
+                cast(datetime, query.valid_at),
+            )
+        if query.mode is ClaimQueryMode.AS_KNOWN_AT:
+            return self.get_as_known_at(
+                query.subject_id,
+                query.predicate,
+                cast(datetime, query.known_at),
+                valid_at=query.valid_at,
+            )
+        raise ValueError("unsupported claim query mode")
 
     def get_as_of(
         self,

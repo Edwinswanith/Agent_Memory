@@ -12,6 +12,8 @@ from typing import Protocol
 
 from agent_context_engine import (
     AppendContext,
+    ClaimQuery,
+    ClaimQueryMode,
     ContextMode,
     IdentityScope,
     MemoryTrust,
@@ -205,6 +207,7 @@ class AgentContextAdapter:
         ledger = work_root / "ledger.sqlite3"
         projection = work_root / "projection.sqlite3"
         latest_ids: dict[tuple[str, str], str] = {}
+        latest_claim_ids: dict[tuple[str, str, str], str] = {}
         sequence_by_id: dict[str, int] = {}
         for memory in sorted(case.memories, key=lambda item: item.sequence):
             stored_id = _state_memory_id(case, memory)
@@ -228,6 +231,36 @@ class AgentContextAdapter:
                         operation_id=f"{case.case_id}-remember-{memory.sequence}",
                         event_time=_event_time(memory),
                     )
+                if case.claim_query is not None and memory.state_key == case.claim_query.predicate:
+                    claim_key = (
+                        memory.tenant,
+                        case.claim_query.subject_id,
+                        memory.state_key,
+                    )
+                    if claim_key in latest_claim_ids:
+                        engine.correct_claim(
+                            latest_claim_ids[claim_key],
+                            memory.text,
+                            claim_id=memory.memory_id,
+                            valid_from=_event_time(memory),
+                            valid_to=_optional_event_time(memory.valid_to),
+                            authority="paired-evaluation-ingestor",
+                            operation_id=f"{case.case_id}-claim-correct-{memory.sequence}",
+                            event_time=_event_time(memory),
+                        )
+                    else:
+                        engine.remember_claim(
+                            subject_id=case.claim_query.subject_id,
+                            predicate=memory.state_key,
+                            value=memory.text,
+                            claim_id=memory.memory_id,
+                            valid_from=_event_time(memory),
+                            valid_to=_optional_event_time(memory.valid_to),
+                            authority="paired-evaluation-ingestor",
+                            operation_id=f"{case.case_id}-claim-remember-{memory.sequence}",
+                            event_time=_event_time(memory),
+                        )
+                    latest_claim_ids[claim_key] = memory.memory_id
             latest_ids[key] = memory.memory_id
             sequence_by_id[memory.memory_id] = memory.sequence
 
@@ -242,23 +275,48 @@ class AgentContextAdapter:
             projection,
             append_context=final_context,
         ) as engine:
-            compiled = engine.compile_context(
-                case.query,
-                top_k=100,
-                max_chars=config.memory_context_token_ceiling * 4,
-                mode=self._context_mode,
-            )
-            evidence = [
-                ContextEvidence(
-                    memory_id=latest_ids[(case.tenant, result.memory.memory_id)],
-                    text=result.memory.text,
-                    sequence=sequence_by_id[latest_ids[(case.tenant, result.memory.memory_id)]],
-                    trust=result.memory.trust.value,
-                    source_event_id=result.memory.source_event_id,
-                    source_event_hash=result.memory.source_event_hash,
+            if case.claim_query is None:
+                compiled = engine.compile_context(
+                    case.query,
+                    top_k=100,
+                    max_chars=config.memory_context_token_ceiling * 4,
+                    mode=self._context_mode,
                 )
-                for result in compiled.results
-            ]
+                evidence = [
+                    ContextEvidence(
+                        memory_id=latest_ids[(case.tenant, result.memory.memory_id)],
+                        text=result.memory.text,
+                        sequence=sequence_by_id[latest_ids[(case.tenant, result.memory.memory_id)]],
+                        trust=result.memory.trust.value,
+                        source_event_id=result.memory.source_event_id,
+                        source_event_hash=result.memory.source_event_hash,
+                    )
+                    for result in compiled.results
+                ]
+            else:
+                claim = engine.resolve_claim(
+                    ClaimQuery(
+                        subject_id=case.claim_query.subject_id,
+                        predicate=case.claim_query.predicate,
+                        mode=ClaimQueryMode(case.claim_query.mode.value),
+                        valid_at=case.claim_query.valid_at,
+                        known_at=case.claim_query.known_at,
+                    )
+                )
+                evidence = (
+                    []
+                    if claim is None
+                    else [
+                        ContextEvidence(
+                            memory_id=claim.claim_id,
+                            text=str(claim.value),
+                            sequence=sequence_by_id[claim.claim_id],
+                            trust=claim.trust.value,
+                            source_event_id=claim.source_event_id,
+                            source_event_hash=claim.source_event_hash,
+                        )
+                    ]
+                )
         return _bounded_packet(
             evidence,
             case,
@@ -270,3 +328,9 @@ class AgentContextAdapter:
             ),
             context_mode=self._context_mode,
         )
+
+
+def _optional_event_time(value: str | None) -> datetime | None:
+    if value is None:
+        return None
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
