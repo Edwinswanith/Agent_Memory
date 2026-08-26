@@ -105,6 +105,9 @@ jobs:
       - name: Reproduce frozen paired analysis
         run: make paired-analysis-verify
 
+      - name: Enforce paired promotion decision
+        run: make paired-promotion-verify
+
       - name: Enforce critical-ledger coverage
         shell: bash
         run: |

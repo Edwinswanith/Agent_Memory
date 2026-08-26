@@ -185,6 +185,73 @@ def stratified_paired_bootstrap(
     )
 
 
+def stratified_cost_per_success_bootstrap(
+    rows: list[dict[str, Any]],
+    *,
+    pricing: PricingProfile,
+    arm_a: str,
+    arm_b: str,
+    samples: int,
+    seed: int,
+) -> BootstrapInterval:
+    """Estimate the paired difference in aggregate provider cost per verified success."""
+    if samples < 100:
+        raise ValueError("bootstrap needs at least 100 samples")
+    strata: dict[str, dict[str, dict[str, tuple[float, bool]]]] = defaultdict(
+        lambda: defaultdict(dict)
+    )
+    for row in rows:
+        arm = row.get("arm")
+        if arm not in {arm_a, arm_b}:
+            continue
+        family = row.get("family")
+        case_id = row.get("case_id")
+        task_success = row.get("task_success")
+        if not isinstance(family, str) or not isinstance(case_id, str):
+            raise AnalysisError("cost bootstrap row lacks task identity")
+        if not isinstance(task_success, bool):
+            raise AnalysisError("cost bootstrap row lacks verified task success")
+        strata[family][case_id][str(arm)] = (_provider_cost(row, pricing), task_success)
+    paired: dict[str, list[tuple[tuple[float, bool], tuple[float, bool]]]] = {}
+    for family, cases in strata.items():
+        pairs: list[tuple[tuple[float, bool], tuple[float, bool]]] = []
+        for values in cases.values():
+            if set(values) != {arm_a, arm_b}:
+                raise AnalysisError("cost bootstrap comparison has an incomplete pair")
+            pairs.append((values[arm_a], values[arm_b]))
+        paired[family] = pairs
+    if not paired:
+        raise AnalysisError("cost bootstrap comparison has no pairs")
+
+    def cost_per_success_difference(
+        selected: list[tuple[tuple[float, bool], tuple[float, bool]]],
+    ) -> float:
+        successes_a = sum(success_a for (_, success_a), _ in selected)
+        successes_b = sum(success_b for _, (_, success_b) in selected)
+        if successes_a == 0 or successes_b == 0:
+            raise AnalysisError("cost per success is undefined for an arm with zero successes")
+        cost_a = sum(cost_a for (cost_a, _), _ in selected)
+        cost_b = sum(cost_b for _, (cost_b, _) in selected)
+        return cost_a / successes_a - cost_b / successes_b
+
+    observed_pairs = [pair for pairs in paired.values() for pair in pairs]
+    point = cost_per_success_difference(observed_pairs)
+    # Statistical resampling must be deterministic and has no security use.
+    generator = random.Random(seed)  # nosec B311
+    estimates: list[float] = []
+    for _ in range(samples):
+        selected: list[tuple[tuple[float, bool], tuple[float, bool]]] = []
+        for pairs in paired.values():
+            selected.extend(generator.choice(pairs) for _ in range(len(pairs)))
+        estimates.append(cost_per_success_difference(selected))
+    return BootstrapInterval(
+        point_estimate=round(point, 10),
+        low=round(_percentile(estimates, 0.025), 10),
+        high=round(_percentile(estimates, 0.975), 10),
+        samples=samples,
+    )
+
+
 def _provider_cost(row: dict[str, Any], pricing: PricingProfile) -> float:
     input_tokens = int(row["input_tokens"])
     cached_tokens = int(row["cached_input_tokens"])
@@ -309,6 +376,7 @@ def analyze_paired_result(
             "cross_tenant_leakage": sum(bool(row["cross_tenant_leakage"]) for row in tenant_rows),
             "end_to_end_ms": _numeric_summary(arm_rows, "end_to_end_ms"),
             "input_tokens": _numeric_summary(arm_rows, "input_tokens"),
+            "latency_limit_exceeded": sum(bool(row["latency_limit_exceeded"]) for row in arm_rows),
             "output_tokens": _numeric_summary(arm_rows, "output_tokens"),
             "thinking_tokens": _numeric_summary(arm_rows, "thinking_tokens"),
             "total_tokens": _numeric_summary(arm_rows, "total_tokens"),

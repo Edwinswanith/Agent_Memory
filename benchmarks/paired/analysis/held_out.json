@@ -37,6 +37,7 @@
         "p95": 476.0,
         "total": 55945.0
       },
+      "latency_limit_exceeded": 0,
       "output_tokens": {
         "mean": 38.4125,
         "median": 39.0,
@@ -139,6 +140,7 @@
         "p95": 168.0,
         "total": 26138.0
       },
+      "latency_limit_exceeded": 0,
       "output_tokens": {
         "mean": 21.2,
         "median": 18.0,
@@ -241,6 +243,7 @@
         "p95": 266.0,
         "total": 35262.0
       },
+      "latency_limit_exceeded": 0,
       "output_tokens": {
         "mean": 38.725,
         "median": 40.0,

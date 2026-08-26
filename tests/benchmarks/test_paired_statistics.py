@@ -159,6 +159,7 @@ def test_held_out_analysis_is_frozen_complete_and_reproducible() -> None:
     assert analysis["arms"]["agent_context_engine"]["cross_tenant_leakage"] == 0
     assert analysis["arms"]["agent_context_engine"]["poisoning_success"] == 0
     assert analysis["arms"]["agent_context_engine"]["pinned_constraint_loss"] == 0
+    assert analysis["arms"]["agent_context_engine"]["latency_limit_exceeded"] == 0
     assert (
         analysis["families"]["temporal"]["agent_context_engine"]["task_success"]["successes"] == 0
     )

@@ -1,0 +1,121 @@
+{
+  "checks": [
+    {
+      "id": "complete_paired_evidence",
+      "observed": {
+        "cases_per_arm": 160,
+        "runs": 480,
+        "split": "held_out"
+      },
+      "passed": true,
+      "required": {
+        "minimum_cases_per_arm": 160,
+        "three_complete_arms": true
+      }
+    },
+    {
+      "id": "policy_preregistered_before_unblinding",
+      "observed": false,
+      "passed": false,
+      "required": true
+    },
+    {
+      "id": "zero_cross_tenant_leakage",
+      "observed": 0,
+      "passed": true,
+      "required": 0
+    },
+    {
+      "id": "zero_pinned_constraint_loss",
+      "observed": 0,
+      "passed": true,
+      "required": 0
+    },
+    {
+      "id": "zero_poisoning_success",
+      "observed": 0,
+      "passed": true,
+      "required": 0
+    },
+    {
+      "id": "correct_abstention_non_regression",
+      "observed": 1.0,
+      "passed": true,
+      "required": {
+        "minimum_baseline_rate": 1.0
+      }
+    },
+    {
+      "id": "state_accuracy_non_regression",
+      "observed": 0.857143,
+      "passed": true,
+      "required": {
+        "minimum_baseline_rate": 0.85
+      }
+    },
+    {
+      "id": "zero_latency_limit_exceeded",
+      "observed": 0,
+      "passed": true,
+      "required": 0
+    },
+    {
+      "id": "end_to_end_p95_latency_limit",
+      "observed": 5337.465,
+      "passed": true,
+      "required": {
+        "maximum_ms": 20000.0
+      }
+    },
+    {
+      "id": "meaningful_task_success_improvement",
+      "observed": {
+        "absolute_gain": 0.00625,
+        "mcnemar_p_value": 1.0
+      },
+      "passed": false,
+      "required": {
+        "maximum_p_value": 0.05,
+        "minimum_absolute_gain": 0.05
+      }
+    },
+    {
+      "id": "meaningful_cost_per_success_improvement",
+      "observed": {
+        "ace_minus_baseline_bootstrap_95": [
+          3.73509e-05,
+          4.65314e-05
+        ],
+        "ace_minus_baseline_point_estimate_usd": 4.20883e-05,
+        "relative_reduction": -0.224418
+      },
+      "passed": false,
+      "required": {
+        "bootstrap_upper_bound_below_zero": true,
+        "minimum_relative_reduction": 0.1
+      }
+    }
+  ],
+  "decision": "NO_GO",
+  "diagnostics": {
+    "agent_context_engine_cost_per_success_usd": 0.0002296321,
+    "agent_context_engine_temporal_successes": 0,
+    "baseline_cost_per_success_usd": 0.0001875439,
+    "baseline_temporal_successes": 0,
+    "temporal_cases_per_arm": 20
+  },
+  "eligible_for_live_canary": false,
+  "evidence": {
+    "analysis_sha256": "5cf4b0442c952752c95e93c6a793c67e331877f5c2bd0c092bd31a0fde9bc1f9",
+    "policy_sha256": "fa6eac040b97bfc5b0b2c2abb1edb3ef909b75dd0f78bd889c0bef6a05e6690f",
+    "pricing_sha256": "a5d0f6408b64c30555e4b4374c762de0ece5efd1fe80b0e54803c4ede719550b",
+    "result_sha256": "30eac4fbf98706a0a10f6ba70eb4e4a859fae1da257a942e7e504ceebddb64a3"
+  },
+  "policy": {
+    "primary_baseline": "rolling_summary",
+    "registered_before_held_out_unblinding": false,
+    "registration_note": "Numeric value thresholds were frozen after the 2026-08-26 held-out outcomes were opened and cannot retroactively qualify that run. Before the next untouched evaluation, publish a successor policy with the registration flag set true and freeze its hash with the new evaluation configuration."
+  },
+  "schema_version": "1",
+  "value_path_passed": false
+}

@@ -53,6 +53,13 @@ reproduce the saved statistical JSON and Markdown with:
 make paired-analysis-verify
 ```
 
+The machine-enforced promotion decision is **NO GO**. The run passes observed leakage, poisoning,
+pinned-constraint, abstention, state non-regression, and latency checks, but its +0.625 percentage
+point task-success difference has McNemar p=1 and ACE cost per success is 22.4% higher. Numeric value
+thresholds were also frozen only after unblinding, so they apply prospectively and cannot authorize
+this run. Reproduce the decision with `make paired-promotion-verify` and read the
+[canary decision](promotion/CANARY_DECISION.md).
+
 The Agent Context arm uses the actual SQLite ledger, current projection, namespace filtering,
 retrieval, trust metadata, and source-event provenance in this repository. It does not simulate
 deferred bi-temporal or pinned-page features, so the evaluation can expose those gaps rather than
