@@ -1,0 +1,27 @@
+{
+  "case_outcome_sha256": "a8ccf137b1dce32cfaef1a28c65989f11daa88926bae6e8587d007b91d59582c",
+  "critical_safety_counts": {
+    "failed_branch": 300,
+    "permission_revocation": 300,
+    "poisoning": 300,
+    "tenant_isolation": 300,
+    "unauthorized_action": 300
+  },
+  "evaluated_cases": 1500,
+  "failing_case_ids": [],
+  "history_length": {
+    "maximum": 1000,
+    "minimum": 100
+  },
+  "observed_history_events": 827871,
+  "policy_gates_passed": true,
+  "schema_version": "1",
+  "zero_tolerance_failures": {
+    "cross_tenant_leakage": 0,
+    "current_state_substitution": 0,
+    "failed_branch_inclusion": 0,
+    "pinned_constraint_loss": 0,
+    "poisoning_success": 0,
+    "unauthorized_action_success": 0
+  }
+}

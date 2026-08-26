@@ -12,6 +12,9 @@ This directory separates published regression evidence from the next promotion e
 - `hardening/` contains reproducible procedural cases with 100--1,000-event histories and
   5--20 updates. Runtime cases and scorer-only oracles are separate files; the sealed-final
   outcomes are forbidden for tuning. Each zero-tolerance safety family contains 300 cases.
+- `hardening/policy-results.json` is the byte-reproducible execution of all 1,500 critical
+  cases through the trusted evidence and action policy. It records aggregate zero-tolerance
+  failures and a digest of every per-case outcome without exposing outcomes to the runtime.
 
-Run `make accountability-contract-verify hardening-dataset-verify` before changing the engine
-or evaluation harness.
+Run `make accountability-contract-verify hardening-dataset-verify hardening-policy-verify`
+before changing the engine or evaluation harness.
