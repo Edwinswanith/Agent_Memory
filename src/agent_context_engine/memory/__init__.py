@@ -5,6 +5,9 @@ from agent_context_engine.memory.engine import SQLiteMemoryEngine
 from agent_context_engine.memory.gemini import GeminiEmbeddingProvider
 from agent_context_engine.memory.model import (
     AppendContext,
+    ClaimExplanation,
+    ClaimRecord,
+    ClaimStatus,
     CompiledContext,
     IdentityScope,
     MemoryRecord,
@@ -15,6 +18,9 @@ from agent_context_engine.memory.sqlite_projection import QuarantinedProjectionE
 
 __all__ = (
     "AppendContext",
+    "ClaimExplanation",
+    "ClaimRecord",
+    "ClaimStatus",
     "CompiledContext",
     "EmbeddingProvider",
     "GeminiEmbeddingProvider",

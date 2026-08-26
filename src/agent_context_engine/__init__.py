@@ -34,6 +34,9 @@ from agent_context_engine.errors import (
 )
 from agent_context_engine.memory import (
     AppendContext,
+    ClaimExplanation,
+    ClaimRecord,
+    ClaimStatus,
     CompiledContext,
     EmbeddingProvider,
     GeminiEmbeddingProvider,
@@ -57,6 +60,9 @@ __all__ = (
     "MAX_JSON_DEPTH",
     "AgentContextError",
     "AppendContext",
+    "ClaimExplanation",
+    "ClaimRecord",
+    "ClaimStatus",
     "CompiledContext",
     "DuplicateEventError",
     "EmbeddingProvider",

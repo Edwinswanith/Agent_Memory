@@ -1,8 +1,17 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 
-from agent_context_engine import AppendContext, IdentityScope, MemoryTrust, SourceType
+from agent_context_engine import (
+    AppendContext,
+    ClaimRecord,
+    ClaimStatus,
+    IdentityScope,
+    MemoryTrust,
+    SourceType,
+)
 
 
 def test_identity_scope_normalizes_and_append_context_keeps_trusted_identity() -> None:
@@ -42,3 +51,33 @@ def test_append_context_rejects_untyped_source_and_trust() -> None:
             source_type=SourceType.USER,
             trust="trusted",  # type: ignore[arg-type]
         )
+
+
+def test_claim_record_exposes_structured_bitemporal_provenance() -> None:
+    timestamp = datetime(2026, 8, 26, tzinfo=UTC)
+    claim = ClaimRecord(
+        claim_id="claim-1",
+        namespace="org:acme",
+        subject_id="project:atlas",
+        predicate="owner",
+        value="Ada",
+        value_type="string",
+        valid_from=timestamp,
+        valid_to=None,
+        transaction_from=timestamp,
+        transaction_to=None,
+        source_event_id="event-1",
+        source_event_hash="a" * 64,
+        epoch_id="epoch-1",
+        ledger_position=1,
+        actor_id="actor-1",
+        source_type=SourceType.USER,
+        trust=MemoryTrust.TRUSTED,
+        authority="project-owner",
+        status=ClaimStatus.ACTIVE,
+        supersedes=None,
+    )
+
+    assert claim.value == "Ada"
+    assert claim.status is ClaimStatus.ACTIVE
+    assert claim.valid_to is None

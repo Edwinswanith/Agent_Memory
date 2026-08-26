@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
-from agent_context_engine.domain import MAX_IDENTIFIER_LENGTH, SourceType
+from agent_context_engine.domain import MAX_IDENTIFIER_LENGTH, SourceType, StoredEvent
 
 
 def _identifier(value: object, *, field: str) -> str:
@@ -27,6 +27,13 @@ class MemoryTrust(StrEnum):
     TRUSTED = "trusted"
     UNTRUSTED = "untrusted"
     INFERRED = "inferred"
+
+
+class ClaimStatus(StrEnum):
+    """Whether a claim version asserts or retracts a value."""
+
+    ACTIVE = "active"
+    RETRACTED = "retracted"
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +82,41 @@ class MemoryRecord:
     trust: MemoryTrust
     event_time: datetime
     transaction_time: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimRecord:
+    """One attributable version in a bi-temporal claim history."""
+
+    claim_id: str
+    namespace: str
+    subject_id: str
+    predicate: str
+    value: object
+    value_type: str
+    valid_from: datetime
+    valid_to: datetime | None
+    transaction_from: datetime
+    transaction_to: datetime | None
+    source_event_id: str
+    source_event_hash: str
+    epoch_id: str
+    ledger_position: int
+    actor_id: str
+    source_type: SourceType
+    trust: MemoryTrust
+    authority: str
+    status: ClaimStatus
+    supersedes: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimExplanation:
+    """A claim, its immutable source event, and ordered supersession lineage."""
+
+    claim: ClaimRecord
+    source_event: StoredEvent
+    lineage: tuple[ClaimRecord, ...]
 
 
 @dataclass(frozen=True, slots=True)
