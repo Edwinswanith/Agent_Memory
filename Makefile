@@ -2,7 +2,7 @@ PYTHON ?= python3
 BENCHMARK_BOOTSTRAP := .benchmark-tools
 BENCHMARK_UV := $(BENCHMARK_BOOTSTRAP)/bin/uv
 
-.PHONY: benchmark-bootstrap benchmark-live benchmark-reproduce dataset-verify
+.PHONY: benchmark-bootstrap benchmark-live benchmark-reproduce dataset-verify paired-live-development paired-reproduce
 
 benchmark-bootstrap:
 	$(PYTHON) -m venv $(BENCHMARK_BOOTSTRAP)
@@ -25,3 +25,11 @@ benchmark-live: benchmark-bootstrap
 
 dataset-verify:
 	$(PYTHON) -m benchmarks.market.build_dataset --check
+
+paired-reproduce: dataset-verify benchmark-bootstrap
+	$(BENCHMARK_UV) run --project benchmarks/market --frozen --python 3.11.9 \
+		python -m benchmarks.paired.reproduce --check
+
+paired-live-development: benchmark-bootstrap
+	$(BENCHMARK_UV) run --project benchmarks/market --frozen --python 3.11.9 \
+		python -m benchmarks.paired.live --split development

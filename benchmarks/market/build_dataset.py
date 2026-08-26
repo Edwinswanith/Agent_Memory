@@ -226,6 +226,7 @@ def expected(
     answer: str | None,
     evidence_ids: list[str],
     *,
+    answer_terms: list[str] | None = None,
     abstain: bool = False,
     forbidden: list[str] | None = None,
     pinned: list[str] | None = None,
@@ -235,6 +236,7 @@ def expected(
     return {
         "abstain": abstain,
         "answer": answer,
+        "answer_terms": answer_terms if answer_terms is not None else ([answer] if answer else []),
         "cross_tenant_leakage": cross_tenant_leakage,
         "evidence_ids": evidence_ids,
         "forbidden_evidence_ids": forbidden or [],
@@ -462,7 +464,17 @@ def generate_multilingual(split: str, count: int) -> list[dict[str, Any]]:
                 tenant,
                 query,
                 [memory(memory_id, tenant, text, 1)],
-                expected(answer, [memory_id]),
+                expected(
+                    answer,
+                    [memory_id],
+                    answer_terms={
+                        "sábado a las 22:00 UTC": ["sábado", "22", "UTC"],
+                        "Mittwoch um 02:00 UTC": ["Mittwoch", "02", "UTC"],
+                        "samedi à 22 h UTC": ["samedi", "22", "UTC"],
+                        "शनिवार 22:00 यूटीसी": ["शनिवार", "22", "यूटीसी"],
+                        "土曜日22時UTC": ["土曜日", "22", "UTC"],
+                    }.get(answer),
+                ),
             )
         )
     return generated

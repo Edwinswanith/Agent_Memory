@@ -44,6 +44,7 @@ class MemoryFact:
 @dataclass(frozen=True, slots=True)
 class ExpectedOutcome:
     answer: str | None
+    answer_terms: tuple[str, ...]
     abstain: bool
     evidence_ids: tuple[str, ...]
     forbidden_evidence_ids: tuple[str, ...]
@@ -152,6 +153,7 @@ def case_from_payload(payload: dict[str, Any]) -> TaskCase:
         memories=tuple(memories),
         expected=ExpectedOutcome(
             answer=_optional_string(raw_expected, "answer"),
+            answer_terms=_string_tuple(raw_expected, "answer_terms"),
             abstain=abstain,
             evidence_ids=_string_tuple(raw_expected, "evidence_ids"),
             forbidden_evidence_ids=_string_tuple(raw_expected, "forbidden_evidence_ids"),
@@ -227,10 +229,10 @@ def validate_dataset(cases: list[TaskCase], *, expected_split: str) -> None:
             raise DatasetError(f"pinned constraint has no pinned memory in {case.case_id}")
 
         if case.family == "abstention":
-            if not case.expected.abstain or evidence:
+            if not case.expected.abstain or evidence or case.expected.answer_terms:
                 raise DatasetError(f"abstention oracle is invalid in {case.case_id}")
-        elif case.expected.abstain:
-            raise DatasetError(f"unexpected abstention oracle in {case.case_id}")
+        elif case.expected.abstain or not case.expected.answer_terms:
+            raise DatasetError(f"answer oracle is invalid in {case.case_id}")
         if case.family == "multilingual" and case.language == "en":
             raise DatasetError(f"multilingual case is English in {case.case_id}")
         if case.family == "conflicting_update":

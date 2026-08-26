@@ -271,3 +271,4 @@ jobs:
         run: |
           make benchmark-reproduce
           make dataset-verify
+          make paired-reproduce

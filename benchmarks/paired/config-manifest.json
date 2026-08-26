@@ -1,0 +1,9 @@
+{
+  "files": {
+    "config.json": "d8f52b1f28d8b445540cc39ff5827ec71bcc58613009b9ccfd9efe41bcb40999",
+    "system.txt": "0f73091532a2aacacc44fe6b72ffaa53ce14ce6b7b68bb22cb758cfd9826e341",
+    "task.txt": "c396952745193afae686794a31c01a73027dbfaf0c44c3164465d3f395e881cb"
+  },
+  "freeze_rule": "All controls are frozen before opening held-out outcomes.",
+  "schema_version": "1"
+}

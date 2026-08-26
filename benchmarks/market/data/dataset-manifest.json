@@ -3,7 +3,7 @@
   "files": {
     "development.jsonl": {
       "cases": 40,
-      "sha256": "a7683d5b45584c599f2647fc7631936272ac096e9adf7ff4973b75bca9aeac69"
+      "sha256": "49301702dbbb6b618953c09c3e4c80f0404b2b609c0b1e3d221b7f06f94d7053"
     },
     "held_out.jsonl": {
       "cases": 160,
@@ -25,7 +25,7 @@
         "hi": 4,
         "ja": 4
       },
-      "sha256": "78772ccfbb012fbc4f340d3dfb140436e1e9acf9d227ef093307c0dc2cd5d440"
+      "sha256": "f4d685e2b1cfc7affaf65f0f96b2556e1474bb40b9af5bfd22616a9c41a7d17a"
     }
   },
   "freeze_rule": "No tuning or prompt changes may use held-out outcomes.",

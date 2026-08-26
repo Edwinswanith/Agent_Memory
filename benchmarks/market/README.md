@@ -35,3 +35,6 @@ development cases and 160 held-out cases: 20 each for paraphrase, same-entity di
 conflicting updates, temporal questions, abstention, multilingual retrieval, poisoning, and tenant
 isolation. Development and held-out entity keys do not overlap. Held-out outcomes must not be used
 to tune prompts or configurations. See [the dataset contract](DATASET.md).
+
+The three-arm execution harness is documented in the
+[paired evaluation guide](../paired/README.md).

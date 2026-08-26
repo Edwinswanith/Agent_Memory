@@ -1,0 +1,20 @@
+{
+  "files": {
+    "gemini-development-capture.json": {
+      "cases": 40,
+      "runs": 120,
+      "sha256": "a7e961eee562c57165e840128e0706470b1313655e3314301d2d7c169fa9dff1"
+    },
+    "gemini-development.json": {
+      "cases": 40,
+      "runs": 120,
+      "sha256": "431c269fa625cf9ea7ae9d05aec2b314bfc965f5ed4517d4bc258be9db37ef4d"
+    },
+    "reference.json": {
+      "cases": 40,
+      "runs": 120,
+      "sha256": "ae615dedff1b8697115a9de64b8bbd453e9e7bbd4b2202134fcb1a667a69a23a"
+    }
+  },
+  "schema_version": "1"
+}
