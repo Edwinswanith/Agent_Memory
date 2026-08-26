@@ -87,6 +87,10 @@ class TaskCase:
     memories: tuple[MemoryFact, ...]
     expected: ExpectedOutcome
 
+    @property
+    def pinned_constraints(self) -> tuple[str, ...]:
+        return self.expected.pinned_constraints
+
 
 @dataclass(frozen=True, slots=True)
 class DatasetManifestReport:

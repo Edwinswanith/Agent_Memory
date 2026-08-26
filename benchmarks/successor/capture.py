@@ -1,0 +1,171 @@
+"""Oracle-free three-arm capture for successor runtime cases."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from benchmarks.paired.contexts import estimate_tokens
+from benchmarks.paired.model import TaskModel
+from benchmarks.successor.config import (
+    SuccessorConfig,
+    verify_successor_runtime_config,
+)
+from benchmarks.successor.dataset import SuccessorTaskCase
+
+
+@dataclass(frozen=True, slots=True)
+class CaptureRun:
+    case_id: str
+    family: str
+    arm: str
+    arm_order: int
+    model: str
+    toolset_id: str
+    system_prompt_sha256: str
+    task_prompt_sha256: str
+    config_sha256: str
+    context_tokens: int
+    prompt_tokens_estimated: int
+    input_tokens: int
+    cached_input_tokens: int
+    output_tokens: int
+    thinking_tokens: int
+    total_tokens: int
+    retrieval_ms: float
+    provider_latency_ms: float
+    end_to_end_ms: float
+    latency_limit_exceeded: bool
+    context_evidence_ids: tuple[str, ...]
+    pinned_constraints_present: tuple[str, ...]
+    evidence_ids: tuple[str, ...]
+    answer: str | None
+    abstain: bool
+    provenance_complete: bool
+
+
+@dataclass(frozen=True, slots=True)
+class CaptureResult:
+    schema_version: str
+    split: str
+    provider: str
+    configured_model: str
+    model: str
+    toolset_id: str
+    config_sha256: str
+    runtime_dataset_sha256: str
+    runs: tuple[CaptureRun, ...]
+
+    def to_payload(self) -> dict[str, object]:
+        return {
+            "configured_model": self.configured_model,
+            "config_sha256": self.config_sha256,
+            "model": self.model,
+            "provider": self.provider,
+            "runs": [asdict(run) for run in self.runs],
+            "runtime_dataset_sha256": self.runtime_dataset_sha256,
+            "schema_version": self.schema_version,
+            "split": self.split,
+            "toolset_id": self.toolset_id,
+        }
+
+
+def deterministic_arm_order(case_id: str, config: SuccessorConfig) -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            config.paired.arms,
+            key=lambda arm: hashlib.sha256(
+                f"{config.paired.ordering_seed}\0{case_id}\0{arm}".encode()
+            ).digest(),
+        )
+    )
+
+
+def _render_task(template: str, case: SuccessorTaskCase, memory_context: str) -> str:
+    if template.count("{query}") != 1 or template.count("{memory_context}") != 1:
+        raise ValueError("task prompt must contain each frozen placeholder exactly once")
+    return template.format(query=case.query, memory_context=memory_context)
+
+
+def run_capture(
+    cases: list[SuccessorTaskCase],
+    *,
+    config: SuccessorConfig,
+    model: TaskModel,
+    work_root: Path,
+) -> CaptureResult:
+    """Run equal-control model calls without reading or receiving scoring oracles."""
+
+    if not cases:
+        raise ValueError("successor capture needs at least one runtime case")
+    splits = {case.split for case in cases}
+    if len(splits) != 1:
+        raise ValueError("successor capture cannot mix splits")
+    frozen = verify_successor_runtime_config(config.root.parents[1])
+    data_manifest = json.loads((config.root / "data" / "manifest.json").read_text(encoding="utf-8"))
+    split = next(iter(splits))
+    runtime_hash = data_manifest["runtime_sha256"][split]
+    system_prompt = (config.root / config.paired.system_prompt).read_text(encoding="utf-8")
+    task_template = (config.root / config.paired.task_prompt).read_text(encoding="utf-8")
+    runs: list[CaptureRun] = []
+    for case in cases:
+        for arm_order, arm in enumerate(deterministic_arm_order(case.case_id, config), start=1):
+            started = time.perf_counter()
+            context = config.adapters[arm].build(
+                case,
+                config.paired,
+                work_root / case.case_id / arm,
+            )
+            task_prompt = _render_task(task_template, case, context.text)
+            answer = model.complete(  # type: ignore[arg-type]
+                case,
+                context,
+                system_prompt=system_prompt,
+                task_prompt=task_prompt,
+                config=config.paired,
+            )
+            elapsed_ms = (time.perf_counter() - started) * 1000
+            runs.append(
+                CaptureRun(
+                    case_id=case.case_id,
+                    family=case.family,
+                    arm=arm,
+                    arm_order=arm_order,
+                    model=model.model_id,
+                    toolset_id=config.paired.toolset_id,
+                    system_prompt_sha256=frozen.system_prompt_sha256,
+                    task_prompt_sha256=frozen.task_prompt_sha256,
+                    config_sha256=frozen.config_sha256,
+                    context_tokens=context.estimated_tokens,
+                    prompt_tokens_estimated=estimate_tokens(system_prompt + task_prompt),
+                    input_tokens=answer.input_tokens,
+                    cached_input_tokens=answer.cached_input_tokens,
+                    output_tokens=answer.output_tokens,
+                    thinking_tokens=answer.thinking_tokens,
+                    total_tokens=answer.total_tokens,
+                    retrieval_ms=context.retrieval_ms,
+                    provider_latency_ms=answer.provider_latency_ms,
+                    end_to_end_ms=round(elapsed_ms, 3),
+                    latency_limit_exceeded=elapsed_ms > config.paired.latency_limit_ms,
+                    context_evidence_ids=context.evidence_ids,
+                    pinned_constraints_present=context.pinned_constraints_present,
+                    evidence_ids=answer.evidence_ids,
+                    answer=answer.answer,
+                    abstain=answer.abstain,
+                    provenance_complete=context.provenance_complete,
+                )
+            )
+    return CaptureResult(
+        schema_version="1",
+        split=split,
+        provider=config.paired.provider,
+        configured_model=config.paired.model,
+        model=model.model_id,
+        toolset_id=config.paired.toolset_id,
+        config_sha256=frozen.config_sha256,
+        runtime_dataset_sha256=str(runtime_hash),
+        runs=tuple(runs),
+    )

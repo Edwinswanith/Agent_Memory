@@ -49,6 +49,7 @@ def test_compact_context_meets_preregistered_rolling_summary_token_ratio(
         assert "source_event_hash" not in compact.text
         assert "source_event_id" not in compact.text
         assert '"instruction"' not in compact.text
+        assert all("trust" in item for item in json.loads(compact.text)["memory_evidence"])
 
     assert len(cases) == 40
     assert compact_tokens / rolling_tokens <= 1.10

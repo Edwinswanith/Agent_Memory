@@ -17,6 +17,10 @@ This directory separates published regression evidence from the next promotion e
   failures and a digest of every per-case outcome without exposing outcomes to the runtime.
 - `final/` contains the reproduced machine decision and concise final evidence report. The
   provider smoke is connectivity-only; it cannot satisfy statistical promotion gates.
+- `../successor/` contains the frozen compact three-arm successor harness. Runtime capture and
+  scorer-only oracles are separate, each split contains 120 general tasks with 100--1,000-event
+  histories, and the checked-in reference is deterministic harness evidence rather than a live
+  performance claim.
 
-Run `make accountability-contract-verify hardening-dataset-verify hardening-policy-verify`
-before changing the engine or evaluation harness.
+Run `make accountability-contract-verify hardening-dataset-verify hardening-policy-verify
+successor-reproduce` before changing the engine or evaluation harness.

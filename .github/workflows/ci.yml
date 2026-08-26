@@ -114,6 +114,9 @@ jobs:
       - name: Reproduce context economics
         run: make context-economics-verify
 
+      - name: Reproduce oracle-isolated successor harness
+        run: make successor-reproduce
+
       - name: Reproduce final evidence decision
         run: make final-evidence-verify
 

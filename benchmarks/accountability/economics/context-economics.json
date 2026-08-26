@@ -16,16 +16,16 @@
       "utf8_bytes": 22337
     },
     "agent_context_engine_compact": {
-      "context_tokens": 1899,
+      "context_tokens": 2126,
       "evidence_items": 50,
-      "mean_context_tokens": 47.475,
-      "utf8_bytes": 7537
+      "mean_context_tokens": 53.15,
+      "utf8_bytes": 8447
     },
     "rolling_summary": {
-      "context_tokens": 1899,
+      "context_tokens": 2126,
       "evidence_items": 50,
-      "mean_context_tokens": 47.475,
-      "utf8_bytes": 7537
+      "mean_context_tokens": 53.15,
+      "utf8_bytes": 8447
     }
   },
   "case_count": 40,
@@ -54,7 +54,7 @@
   "gates_passed": true,
   "pinned_constraint_losses": 0,
   "ratios": {
-    "compact_to_audit_context_tokens": 0.339168,
+    "compact_to_audit_context_tokens": 0.379711,
     "compact_to_rolling_context_tokens": 1.0
   },
   "rolling_evidence_set_parity_cases": 40,

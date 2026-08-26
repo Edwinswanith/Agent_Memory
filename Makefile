@@ -2,7 +2,7 @@ PYTHON ?= python3
 BENCHMARK_BOOTSTRAP := .benchmark-tools
 BENCHMARK_UV := $(BENCHMARK_BOOTSTRAP)/bin/uv
 
-.PHONY: accountability-contract-verify benchmark-bootstrap benchmark-live benchmark-reproduce context-economics-verify dataset-verify external-reproduce final-evidence-verify hardening-dataset-verify hardening-policy-verify paired-analysis-verify paired-live-development paired-live-held-out paired-promotion-verify paired-reproduce
+.PHONY: accountability-contract-verify benchmark-bootstrap benchmark-live benchmark-reproduce context-economics-verify dataset-verify external-reproduce final-evidence-verify hardening-dataset-verify hardening-policy-verify paired-analysis-verify paired-live-development paired-live-held-out paired-promotion-verify paired-reproduce successor-reproduce
 
 accountability-contract-verify:
 	$(PYTHON) -m benchmarks.accountability.contract --check
@@ -15,6 +15,9 @@ hardening-policy-verify:
 
 context-economics-verify:
 	PYTHONPATH=src $(PYTHON) -m benchmarks.accountability.context_economics --check
+
+successor-reproduce:
+	PYTHONPATH=src $(PYTHON) -m benchmarks.successor.reproduce --check
 
 final-evidence-verify:
 	$(PYTHON) -m benchmarks.accountability.final_gate --check
@@ -101,6 +104,7 @@ external-reproduce: benchmark-bootstrap
 	$(MAKE) hardening-dataset-verify
 	$(MAKE) hardening-policy-verify
 	$(MAKE) context-economics-verify
+	$(MAKE) successor-reproduce
 	$(MAKE) final-evidence-verify
 	$(MAKE) paired-reproduce
 	$(MAKE) paired-analysis-verify

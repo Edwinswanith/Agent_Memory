@@ -5,12 +5,12 @@ Provider-reported tokens and provider cost remain pending the successor live eva
 
 | Context arm | Total context tokens | Mean per task | UTF-8 bytes | Evidence items |
 |---|---:|---:|---:|---:|
-| rolling_summary | 1899 | 47.475 | 7537 | 50 |
-| agent_context_engine_compact | 1899 | 47.475 | 7537 | 50 |
+| rolling_summary | 2126 | 53.150 | 8447 | 50 |
+| agent_context_engine_compact | 2126 | 53.150 | 8447 | 50 |
 | agent_context_engine_audit | 5599 | 139.975 | 22337 | 50 |
 
 Compact / rolling token ratio: **1.000**
-Compact / audit token ratio: **0.339**
+Compact / audit token ratio: **0.380**
 
 Evidence parity: 40/40
 Rolling baseline evidence-set parity: 40/40
