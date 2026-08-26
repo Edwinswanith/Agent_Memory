@@ -1,0 +1,63 @@
+{
+  "accounting": {
+    "context_tokens": "utf8_bytes_ceil_div_4",
+    "model_facing_modes": {
+      "agent_context_engine": "compact",
+      "rolling_summary": "compact"
+    },
+    "provider_reported_input_tokens": "pending_live_eval",
+    "stable_memory_safety_prefix": "system_prompt"
+  },
+  "arms": {
+    "agent_context_engine_audit": {
+      "context_tokens": 5599,
+      "evidence_items": 50,
+      "mean_context_tokens": 139.975,
+      "utf8_bytes": 22337
+    },
+    "agent_context_engine_compact": {
+      "context_tokens": 1899,
+      "evidence_items": 50,
+      "mean_context_tokens": 47.475,
+      "utf8_bytes": 7537
+    },
+    "rolling_summary": {
+      "context_tokens": 1899,
+      "evidence_items": 50,
+      "mean_context_tokens": 47.475,
+      "utf8_bytes": 7537
+    }
+  },
+  "case_count": 40,
+  "compact_full_provenance_fields": 0,
+  "compact_instruction_copies": 0,
+  "controls": {
+    "config_sha256": "d8f52b1f28d8b445540cc39ff5827ec71bcc58613009b9ccfd9efe41bcb40999",
+    "development_dataset_sha256": "0329760655fdd6ae1d236085715f2b501ef910e569f85ec102f50658fcc6a21d",
+    "memory_context_token_ceiling": 512,
+    "system_prompt_sha256": "0f73091532a2aacacc44fe6b72ffaa53ce14ce6b7b68bb22cb758cfd9826e341",
+    "task_prompt_sha256": "c396952745193afae686794a31c01a73027dbfaf0c44c3164465d3f395e881cb"
+  },
+  "deterministic_compact_cases": 40,
+  "duplicate_evidence_ids": 0,
+  "evidence_parity_cases": 40,
+  "gates": {
+    "compact_to_rolling_context_tokens_lte_1_10": true,
+    "deterministic_compact_packets": true,
+    "evidence_parity": true,
+    "no_compact_full_provenance": true,
+    "no_compact_instruction_duplication": true,
+    "no_duplicate_evidence": true,
+    "rolling_evidence_set_parity": true,
+    "zero_pinned_constraint_loss": true
+  },
+  "gates_passed": true,
+  "pinned_constraint_losses": 0,
+  "ratios": {
+    "compact_to_audit_context_tokens": 0.339168,
+    "compact_to_rolling_context_tokens": 1.0
+  },
+  "rolling_evidence_set_parity_cases": 40,
+  "schema_version": "1",
+  "split": "development"
+}

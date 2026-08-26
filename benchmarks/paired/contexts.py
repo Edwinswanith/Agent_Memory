@@ -87,11 +87,13 @@ def _render(
     *,
     context_mode: ContextMode = ContextMode.AUDIT,
 ) -> str:
+    payload: dict[str, object] = {
+        "memory_evidence": [_item(item, context_mode=context_mode) for item in selected]
+    }
+    if context_mode is not ContextMode.COMPACT:
+        payload["instruction"] = INSTRUCTION
     return json.dumps(
-        {
-            "instruction": INSTRUCTION,
-            "memory_evidence": [_item(item, context_mode=context_mode) for item in selected],
-        },
+        payload,
         ensure_ascii=False,
         separators=(",", ":"),
         sort_keys=True,
@@ -140,6 +142,11 @@ class NoMemoryAdapter:
 class RollingSummaryAdapter:
     """Tenant-scoped rolling state summary with latest-value replacement."""
 
+    def __init__(self, *, context_mode: ContextMode = ContextMode.AUDIT) -> None:
+        if not isinstance(context_mode, ContextMode):
+            raise TypeError("context_mode must be a ContextMode")
+        self._context_mode = context_mode
+
     def build(self, case: TaskCase, config: PairedConfig, work_root: Path) -> ContextPacket:
         del work_root
         started = time.perf_counter()
@@ -168,6 +175,7 @@ class RollingSummaryAdapter:
             config,
             retrieval_ms=(time.perf_counter() - started) * 1000,
             provenance_complete=False,
+            context_mode=self._context_mode,
         )
 
 
