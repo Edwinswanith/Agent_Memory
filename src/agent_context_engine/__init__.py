@@ -1,6 +1,13 @@
 """Public API for the Agent Context Engine reference implementation."""
 
-from agent_context_engine.adapters import ToolCallingMemoryAdapter
+from agent_context_engine.adapters import (
+    ActionAuditPhase,
+    ActionAuditRecord,
+    ActionExecutionContext,
+    ActionTool,
+    PolicyEnforcedToolAdapter,
+    ToolCallingMemoryAdapter,
+)
 from agent_context_engine.codec import (
     DOMAIN_SEPARATOR,
     GENESIS_HASH,
@@ -79,8 +86,12 @@ __all__ = (
     "MAX_COLLECTION_MEMBERS",
     "MAX_IDENTIFIER_LENGTH",
     "MAX_JSON_DEPTH",
+    "ActionAuditPhase",
+    "ActionAuditRecord",
     "ActionDecision",
+    "ActionExecutionContext",
     "ActionRequest",
+    "ActionTool",
     "AgentContextError",
     "AppendContext",
     "AuthorizationState",
@@ -118,6 +129,7 @@ __all__ = (
     "MemorySearchResult",
     "MemoryTrust",
     "PinnedConstraintBudgetError",
+    "PolicyEnforcedToolAdapter",
     "PolicyEvidence",
     "PolicyFilterResult",
     "ProjectionError",

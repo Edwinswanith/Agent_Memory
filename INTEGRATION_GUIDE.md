@@ -56,6 +56,58 @@ Framework state should retain identifiers such as `task_id`, `decision_id`, `eve
 14. Run a global audit at meaningful task or deployment boundaries.
 ```
 
+## Implemented policy-enforced tool boundary
+
+`PolicyEnforcedToolAdapter` combines the implemented memory tools with host-registered external
+actions. Namespace, actor, branch state, and the current authorization snapshot come from trusted
+harness callbacks; they are never accepted in model arguments. Authorization is resolved again for
+every action call, and the mandatory audit sink records the decision before the handler runs. If
+that decision record cannot be stored, execution stops.
+
+```python
+from agent_context_engine import (
+    ActionTool,
+    BranchState,
+    PolicyEnforcedToolAdapter,
+)
+
+
+def deploy(arguments, context):
+    # Use context.operation_id for downstream idempotency. A downstream service may
+    # also compare context.authorization_revision before committing the action.
+    return deployment_client.deploy(
+        region=arguments["region"],
+        idempotency_key=context.operation_id,
+    )
+
+
+tools = PolicyEnforcedToolAdapter(
+    memory,
+    actor_id=authenticated_actor_id,
+    actions=(
+        ActionTool(
+            name="deploy",
+            description="Deploy the selected build.",
+            parameters={
+                "type": "object",
+                "properties": {"region": {"type": "string"}},
+                "required": ["region"],
+                "additionalProperties": False,
+            },
+            handler=deploy,
+        ),
+    ),
+    authorization_resolver=load_current_authorization,
+    branch_state_resolver=lambda: BranchState.SUCCEEDED,
+    audit_sink=durable_action_audit.append,
+)
+```
+
+Handlers receive an `ActionExecutionContext` containing the trusted scope, actor, branch state,
+authorization revision, action name, and operation ID. They must use the operation ID for
+idempotency because a side effect can finish even if recording its post-execution audit result
+subsequently fails. Retrieved memory is evidence only and is not an authorization source.
+
 ## Framework-neutral Python pattern
 
 The following documents the earlier, broader reference-package surface. Those classes are not present in the clean-room ledger package, so treat this example as an integration contract until the audited source release is imported and verified or equivalent components are implemented independently.
