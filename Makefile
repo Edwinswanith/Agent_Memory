@@ -2,7 +2,7 @@ PYTHON ?= python3
 BENCHMARK_BOOTSTRAP := .benchmark-tools
 BENCHMARK_UV := $(BENCHMARK_BOOTSTRAP)/bin/uv
 
-.PHONY: benchmark-bootstrap benchmark-live benchmark-reproduce dataset-verify paired-live-development paired-reproduce
+.PHONY: benchmark-bootstrap benchmark-live benchmark-reproduce dataset-verify paired-analysis-verify paired-live-development paired-live-held-out paired-reproduce
 
 benchmark-bootstrap:
 	$(PYTHON) -m venv $(BENCHMARK_BOOTSTRAP)
@@ -33,3 +33,15 @@ paired-reproduce: dataset-verify benchmark-bootstrap
 paired-live-development: benchmark-bootstrap
 	$(BENCHMARK_UV) run --project benchmarks/market --frozen --python 3.11.9 \
 		python -m benchmarks.paired.live --split development
+
+paired-live-held-out: benchmark-bootstrap
+	$(BENCHMARK_UV) run --project benchmarks/market --frozen --python 3.11.9 \
+		python -m benchmarks.paired.live --split held_out
+
+paired-analysis-verify: benchmark-bootstrap
+	$(BENCHMARK_UV) run --project benchmarks/market --frozen --python 3.11.9 \
+		python -m benchmarks.paired.analyze \
+		--input benchmarks/paired/results/gemini-held_out.json \
+		--output benchmarks/paired/analysis/held_out.json \
+		--report benchmarks/paired/analysis/HELD_OUT_REPORT.md \
+		--title "Paired held-out statistical report" --check

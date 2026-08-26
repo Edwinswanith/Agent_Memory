@@ -13,6 +13,26 @@
       "runs": 120,
       "sha256": "431c269fa625cf9ea7ae9d05aec2b314bfc965f5ed4517d4bc258be9db37ef4d"
     },
+    "gemini-held_out-capture.json": {
+      "cases": 160,
+      "runs": 480,
+      "sha256": "c13fa95ce18089f4ab817af8ec5309215049681d644307a8e524e9d93914d77d"
+    },
+    "gemini-held_out.json": {
+      "cases": 160,
+      "runs": 480,
+      "sha256": "30eac4fbf98706a0a10f6ba70eb4e4a859fae1da257a942e7e504ceebddb64a3"
+    },
+    "../analysis/held_out.json": {
+      "cases": 160,
+      "runs": 480,
+      "sha256": "d5a1d6ea8270b459b1683df377e0651dd76fab2c371cc336fdfd5147f057d40c"
+    },
+    "../analysis/HELD_OUT_REPORT.md": {
+      "cases": 160,
+      "runs": 480,
+      "sha256": "76c72f30495963f677b1ccf2e426ce875d3102922322eeebea3d2c43ee3c9732"
+    },
     "reference.json": {
       "cases": 40,
       "runs": 120,

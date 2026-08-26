@@ -20,6 +20,10 @@ With `GEMINI_API_KEY` in the ignored root `.env`, run the real development evalu
 make paired-live-development
 ```
 
+The equivalent resumable held-out command is `make paired-live-held-out`. Do not run it after
+changing a frozen prompt, configuration, dataset, or scorer; the checkpoint validator rejects such
+drift rather than mixing experiments.
+
 The live runner checkpoints after each three-arm task block under ignored
 `benchmarks/paired/scratch/` and safely resumes only when the frozen config hash matches. Hosted
 outputs, provider latency, and token usage are intentionally not byte-reproducible. Development
@@ -36,6 +40,18 @@ The statistical analyzer reproduces a 10,000-sample paired analysis once a captu
 prompt, visible-output, hidden-thinking, and total-token fields. The original development capture
 predates hidden-thinking accounting and is deliberately rejected for provider-cost claims. See the
 [statistical method](STATISTICAL_METHOD.md).
+
+The 160-case held-out run is complete. Agent Context Engine scored 140/160 versus rolling summary's
+139/160 and no memory's 20/160. The ACE-versus-rolling difference was not statistically significant
+(exact McNemar p=1), ACE cost more per success, and both memory arms scored 0/20 on temporal tasks.
+ACE observed zero poisoning successes, cross-tenant leaks, and pinned-constraint losses, but the
+small security-family samples do not prove zero risk. Read the
+[held-out report](analysis/HELD_OUT_REPORT.md), inspect the [execution log](HELD_OUT_RUN_LOG.md), and
+reproduce the saved statistical JSON and Markdown with:
+
+```bash
+make paired-analysis-verify
+```
 
 The Agent Context arm uses the actual SQLite ledger, current projection, namespace filtering,
 retrieval, trust metadata, and source-event provenance in this repository. It does not simulate

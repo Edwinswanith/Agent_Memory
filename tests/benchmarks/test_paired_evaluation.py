@@ -228,6 +228,28 @@ def test_published_live_development_result_is_complete_and_hash_locked() -> None
     assert {run["model"] for run in live["runs"]} == {"gemini-3.5-flash-lite"}
 
 
+def test_published_live_held_out_result_is_complete_and_hash_locked() -> None:
+    results_root = REPOSITORY_ROOT / "benchmarks" / "paired" / "results"
+    manifest = json.loads((results_root / "results-manifest.json").read_text(encoding="utf-8"))
+    result_path = results_root / "gemini-held_out.json"
+    capture_path = results_root / "gemini-held_out-capture.json"
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+
+    assert file_sha256(result_path) == manifest["files"]["gemini-held_out.json"]["sha256"]
+    assert file_sha256(capture_path) == manifest["files"]["gemini-held_out-capture.json"]["sha256"]
+    assert result["complete"] is True
+    assert result["split"] == "held_out"
+    assert result["expected_cases"] == 160
+    assert file_sha256(capture_path) == result["source_capture_sha256"]
+    assert result["scoring_version"] == "2"
+    assert len(result["runs"]) == 480
+    assert len({(run["case_id"], run["arm"]) for run in result["runs"]}) == 480
+    assert all(
+        run["total_tokens"] == run["input_tokens"] + run["output_tokens"] + run["thinking_tokens"]
+        for run in result["runs"]
+    )
+
+
 def test_live_resume_rejects_incomplete_token_accounting() -> None:
     payload = {
         "config_sha256": "frozen",

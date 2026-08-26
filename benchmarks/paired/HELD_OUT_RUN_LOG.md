@@ -6,7 +6,7 @@ The held-out split is append-only evidence. No partial run is combined with the 
 |---|---:|---|---|
 | 1 | 24/160 | Excluded and preserved locally | Capture omitted Gemini hidden thinking and total-token fields, so provider cost could be understated |
 | 2 | 24/160 | Excluded and preserved locally | Security grader detected forbidden evidence IDs but did not explicitly detect a leaked token or poisoned value without its ID |
-| Final | 64/160 checkpoint at first interruption | Resume; publish only if 160/160 blocks complete | One Gemini HTTP 504 occurred in an uncommitted block; no usage metadata was returned and the block is rerun from its start |
+| Final | 160/160 | Published | Resumed from the exact 71-block checkpoint after paid-tier access was enabled; all 480 scored arm runs have complete token accounting |
 
 The two defects were found through instrumentation and code review, not by selecting favorable arm
 outcomes. Prompts, model, tools, task text, context limits, latency limit, arm order seed, and memory
@@ -21,6 +21,8 @@ listed separately from measured task cost.
 
 The final attempt then reached 71/160 committed blocks before Gemini returned the project-level
 free-tier limit of 500 requests per day. A second call after the supplied retry delay returned the
-same daily-quota error. The checkpoint remains incomplete and is not eligible for analysis,
-publication, a release gate, or progression to Phase 6. It requires a quota reset or paid-tier
-access to resume the remaining 89 blocks.
+same daily-quota error. On 2026-08-26, after paid-tier access was enabled, the runner validated the
+frozen checkpoint and completed blocks 72 through 160 without a provider or transport error. The
+published capture contains 480 unique case/arm rows, 160 per arm, and every provider total-token
+value reconciles to input plus visible-output plus hidden-thinking tokens. The earlier uncommitted
+504 still has unknown possible billed cost and is not included in scored provider cost.

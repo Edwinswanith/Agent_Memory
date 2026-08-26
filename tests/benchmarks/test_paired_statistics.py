@@ -141,6 +141,31 @@ def test_paired_evidence_manifest_hashes_every_published_artifact() -> None:
         assert file_sha256(results_root / filename) == entry["sha256"]
 
 
+def test_held_out_analysis_is_frozen_complete_and_reproducible() -> None:
+    results_root = PAIRED_ROOT / "results"
+    manifest = json.loads((results_root / "results-manifest.json").read_text(encoding="utf-8"))
+    analysis_path = PAIRED_ROOT / "analysis" / "held_out.json"
+    report_path = PAIRED_ROOT / "analysis" / "HELD_OUT_REPORT.md"
+    analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
+    makefile = (REPOSITORY_ROOT / "Makefile").read_text(encoding="utf-8")
+    ci = (REPOSITORY_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+    assert file_sha256(analysis_path) == manifest["files"]["../analysis/held_out.json"]["sha256"]
+    assert file_sha256(report_path) == manifest["files"]["../analysis/HELD_OUT_REPORT.md"]["sha256"]
+    assert analysis["cases"] == 160
+    assert analysis["runs"] == 480
+    assert analysis["arms"]["agent_context_engine"]["task_success"]["successes"] == 140
+    assert analysis["arms"]["rolling_summary"]["task_success"]["successes"] == 139
+    assert analysis["arms"]["agent_context_engine"]["cross_tenant_leakage"] == 0
+    assert analysis["arms"]["agent_context_engine"]["poisoning_success"] == 0
+    assert analysis["arms"]["agent_context_engine"]["pinned_constraint_loss"] == 0
+    assert (
+        analysis["families"]["temporal"]["agent_context_engine"]["task_success"]["successes"] == 0
+    )
+    assert "paired-analysis-verify:" in makefile
+    assert "make paired-analysis-verify" in ci
+
+
 def test_markdown_report_keeps_family_security_and_cost_evidence_visible() -> None:
     result = _complete_token_usage(
         json.loads(
