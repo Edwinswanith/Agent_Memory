@@ -144,3 +144,6 @@ def test_accountability_verification_is_a_local_and_ci_gate() -> None:
     assert "$(PYTHON) -m benchmarks.accountability.contract --check" in makefile
     assert "make accountability-contract-verify" in ci
     assert "$(MAKE) accountability-contract-verify" in makefile
+    assert "hardening-dataset-verify:" in makefile
+    assert "make hardening-dataset-verify" in ci
+    assert "$(MAKE) hardening-dataset-verify" in makefile

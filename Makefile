@@ -2,10 +2,13 @@ PYTHON ?= python3
 BENCHMARK_BOOTSTRAP := .benchmark-tools
 BENCHMARK_UV := $(BENCHMARK_BOOTSTRAP)/bin/uv
 
-.PHONY: accountability-contract-verify benchmark-bootstrap benchmark-live benchmark-reproduce dataset-verify external-reproduce paired-analysis-verify paired-live-development paired-live-held-out paired-promotion-verify paired-reproduce
+.PHONY: accountability-contract-verify benchmark-bootstrap benchmark-live benchmark-reproduce dataset-verify external-reproduce hardening-dataset-verify paired-analysis-verify paired-live-development paired-live-held-out paired-promotion-verify paired-reproduce
 
 accountability-contract-verify:
 	$(PYTHON) -m benchmarks.accountability.contract --check
+
+hardening-dataset-verify:
+	$(PYTHON) -m benchmarks.accountability.hardening --check
 
 benchmark-bootstrap:
 	$(PYTHON) -m venv $(BENCHMARK_BOOTSTRAP)
@@ -86,6 +89,7 @@ external-reproduce: benchmark-bootstrap
 		.venv/bin/pip-audit --strict --require-hashes --requirement "$$locked_requirements"
 	$(MAKE) dataset-verify
 	$(MAKE) accountability-contract-verify
+	$(MAKE) hardening-dataset-verify
 	$(MAKE) paired-reproduce
 	$(MAKE) paired-analysis-verify
 	$(MAKE) paired-promotion-verify

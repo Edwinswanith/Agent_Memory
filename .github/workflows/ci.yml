@@ -105,6 +105,9 @@ jobs:
       - name: Verify evaluation accountability contract
         run: make accountability-contract-verify
 
+      - name: Verify successor hardening dataset
+        run: make hardening-dataset-verify
+
       - name: Reproduce frozen paired analysis
         run: make paired-analysis-verify
 
