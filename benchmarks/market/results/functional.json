@@ -19,7 +19,7 @@
       "qdrant-client": "1.19.0"
     },
     "python": "3.11.9",
-    "source_tree_sha256": "7696ec86158cdff2c0e8c2a28fb24d0a262d1b79f3f25c8e2a8d9f30e1336e40",
+    "source_tree_sha256": "52dd524d438e82ffa2d8bbb0fa70948311dcbfdcefbd4e129d4272838ce6fb06",
     "uv": "0.12.5"
   },
   "queries": 33,

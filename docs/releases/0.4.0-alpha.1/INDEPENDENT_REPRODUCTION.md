@@ -33,7 +33,7 @@ Expected evidence:
   tests may be skipped when `ACE_TEST_POSTGRES_DSN` is not supplied. Hosted CI must run all eight
   PostgreSQL tests against its PostgreSQL 16 service.
 - Held-out dataset SHA-256 is `096aeaf91625ed1f02fda5c5c2ef5b43c5c85c826c36ba19e0020bacf8940433`
-- Frozen market result SHA-256 is `af698d052a899000284062d4a2a9904219355c1ae969d3c69961576b398f2686`
+- Frozen market result SHA-256 is `65e997ad93f2ee059c9f61d2e7f1aa227ece3dfef5783034222be0522cd6c583`
 - Paired reference contains 40 cases and 120 runs
 - Held-out analysis contains 160 cases and 480 runs
 - The sealed successor capture contains 120 cases and 360 runs with SHA-256
