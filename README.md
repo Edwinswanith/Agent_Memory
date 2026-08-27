@@ -8,7 +8,8 @@ The central rule is:
 
 This repository contains the architecture specifications and a clean-room Python implementation.
 Package `0.4.0a1` implements the versioned canonical event envelope, deterministic serialization
-and hashing, a namespace/epoch-scoped SQLite ledger, trusted append context, deterministic current
+and hashing, namespace/epoch-scoped SQLite and PostgreSQL ledgers, trusted append context,
+deterministic current
 memory projection, correction and logical forgetting, incremental projection catch-up, projection
 quarantine, namespace-scoped FTS5 retrieval, optional semantic/RRF retrieval, provenance, bounded
 context output, bi-temporal claims, rolling claim summaries, intent routing, query-profile weighted
@@ -17,8 +18,8 @@ tool-calling adapter, verified replay, and tamper detection.
 
 This is not the missing audited `0.3.0` source release and does not reproduce the audit-reported 48
 tests or 150 scenarios. Production execution-graph reconstruction, skills, provider-tokenizer
-optimization, framework-specific adapters, ANN retrieval, and production persistence remain to be
-implemented.
+optimization, framework-specific adapters, ANN retrieval, managed-database operations, and
+deployment evidence remain to be implemented.
 
 ## Repository status
 
@@ -26,7 +27,7 @@ implemented.
 |---|---|---|---|
 | v2.1 reference audit | Agent Context Engine package `0.3.0` | 27 package tests | No |
 | Hardened v3 design audit | Wheel name `agent_context_engine-0.3.0-py3-none-any.whl`; manifest and SHA-256 not imported | 48 package tests plus 150 deterministic scenarios | No |
-| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 490 passing local codec, ledger, projection, policy, retrieval, adapter, benchmark, release-gate, and canary-control tests; one documented skip | Yes |
+| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 512 passing local codec, ledger, projection, policy, retrieval, adapter, benchmark, release-gate, and canary-control tests; nine documented environment-dependent skips | Yes |
 | Live Gemini embedding benchmark | `resilient-hybrid-memory-2026-08-25.json` | 12 exact plus 12 paraphrase queries | Yes, small local evaluation |
 | Cross-technique benchmark | `cross-technique-memory-2026-08-26.json` | Six executed techniques/stores, 12 facts, 24 queries, correction and isolation gates | Yes, diagnostic microbenchmark |
 | Real-world market benchmark | `real-world-memory-market-2026-08-26.json` | Nine executed rows, 28 facts, 33 queries, updates, distractors, multi-evidence, isolation, restart, abstention, and trust | Yes, controlled simulation |
@@ -41,7 +42,7 @@ implemented.
 The audit appears to reuse the `0.3.0` version label for the expanded release. Until the source archive, wheel, manifest, and hashes are imported and matched, the v2.1 and hardened artifacts must not be assumed to be byte-identical or treated as one verified release. Production readiness is not established.
 
 The `27`, `48`, and `150` counts are claims from the updated audit conversation and its release
-artifacts. They are not local verification results. The 474-passing-test clean-room suite is
+artifacts. They are not local verification results. The 512-passing-test clean-room suite is
 separate replacement evidence. The evidence boundary is detailed in
 [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
 
@@ -152,9 +153,33 @@ and authority outside model arguments. `PolicyEnforcedToolAdapter` adds host-reg
 actions, current authorization and branch checks on every call, mandatory pre-execution audit, and
 a trusted idempotency context for action handlers. See [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md).
 
-`SQLiteEventLedger.append` remains a low-level trusted storage boundary. Application code should
+For a multi-host deployment, `PostgresMemoryEngine` uses PostgreSQL as the canonical ledger and a
+separate per-process SQLite file as a disposable retrieval projection. Every operation catches the
+projection up from a verified PostgreSQL chain, and deleting a projection does not delete canonical
+memory. Apply `migrations/postgres/0001_agent_context.sql` with a migration owner, then construct
+the runtime with `initialize_schema=False` so the application role does not require DDL authority:
+
+```python
+from agent_context_engine import PostgresMemoryEngine
+
+memory = PostgresMemoryEngine(
+    os.environ["ACE_POSTGRES_DSN"],
+    "/var/lib/agent-context/projection.sqlite3",
+    append_context=append_context,
+    initialize_schema=False,
+)
+```
+
+Give the runtime role `SELECT` and `INSERT` on the three ledger tables, `UPDATE` only on
+`agent_context_ledger_heads`, and no `UPDATE` or `DELETE` privilege on canonical event rows. Backup,
+point-in-time recovery, external hash anchoring, connection pooling, and measured chain-length
+limits remain deployment responsibilities and are not proven by the local integration run.
+
+`SQLiteEventLedger.append` and `PostgresEventLedger.append` remain low-level trusted storage
+boundaries. Application code should
 construct `IdentityScope` and `AppendContext` from authenticated harness state and use
-`SQLiteMemoryEngine`; never pass model-selected namespaces, source types, actors, or trust labels.
+the appropriate scoped memory engine; never pass model-selected namespaces, source types, actors,
+or trust labels.
 
 CI installs `uv` from a pinned, checksum-verified Linux wheel, installs the frozen dependency
 graph, audits its hash-locked export, builds and clean-installs the wheel, and uploads the wheel,

@@ -1,9 +1,9 @@
 {
   "capture_sha256": "895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472",
-  "documented_skips": 3,
+  "documented_skips": 9,
   "files": {
-    "benchmarks/accountability/canary-readiness.json": "b5844eb36d1df643f3de361744f6260bfd3fbed760cb3d4321c90ec9c95bd455",
-    "benchmarks/accountability/final/decision.json": "e5e5e50a16ccae1d3be6347fd54bdc2e647a5a29ec2652747c319cab7573b073",
+    "benchmarks/accountability/canary-readiness.json": "beb4f3fe2eaff918901dd8aadf5af1853b7607ad4ee5349febb3ce53f84d91c5",
+    "benchmarks/accountability/final/decision.json": "4fd305a0c202e4368e04713c415bcd14f4be9f33dbdcdc16b70d6eb8a24c6b97",
     "benchmarks/accountability/operations/operational-drill.json": "2be8110e731d72365020b6a62abd0577234c30bc069d1da623e60f7c53d50ac9",
     "benchmarks/accountability/reconciliation/decision.json": "ee710e19ce19b6eafacf02bbe77e1b3eda84349c33a880217babe4805c203dad",
     "benchmarks/market/uv.lock": "93acd1cf77accd817a90021bca8ba60dedcf3c9c3171cf91b4b001c7241dbab6",
@@ -13,7 +13,7 @@
     "benchmarks/successor/results/sealed-evidence-manifest.json": "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e",
     "uv.lock": "47f456b87ac4dd56c551045e42d7e2b20beb5cfac687e8b162f7ecac016521f7"
   },
-  "passing_tests": 508,
+  "passing_tests": 512,
   "required_command": "make external-reproduce",
   "schema_version": "1"
 }

@@ -362,7 +362,7 @@ class PostgresCanaryKillSwitch:
     Backend unavailability is handled fail-closed by :class:`CanaryController`.
     """
 
-    def __init__(self, dsn: str, *, scope: str) -> None:
+    def __init__(self, dsn: str, *, scope: str, initialize_schema: bool = True) -> None:
         if (
             not isinstance(dsn, str)
             or not dsn.strip()
@@ -374,18 +374,22 @@ class PostgresCanaryKillSwitch:
             raise ValueError("PostgreSQL kill-switch DSN and scope must be valid")
         self._dsn = dsn
         self._scope = scope
+        if not isinstance(initialize_schema, bool):
+            raise TypeError("initialize_schema must be a bool")
         try:
             self._driver: Any = importlib.import_module("psycopg")
         except ImportError as exc:
             raise RuntimeError(
                 "PostgreSQL support requires the agent-context-engine[postgres] extra"
             ) from exc
-        self._initialize()
+        if initialize_schema:
+            self._initialize_schema()
+        self._initialize_scope()
 
     def _connect(self) -> Any:
         return self._driver.connect(self._dsn, connect_timeout=5)
 
-    def _initialize(self) -> None:
+    def _initialize_schema(self) -> None:
         with self._connect() as connection, connection.cursor() as cursor:
             cursor.execute(
                 """
@@ -399,6 +403,9 @@ class PostgresCanaryKillSwitch:
                 )
                 """
             )
+
+    def _initialize_scope(self) -> None:
+        with self._connect() as connection, connection.cursor() as cursor:
             cursor.execute(
                 """
                 INSERT INTO agent_context_canary_kill_switch (scope, active, reason, revision)

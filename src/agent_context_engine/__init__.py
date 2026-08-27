@@ -58,6 +58,7 @@ from agent_context_engine.memory import (
     EvidenceKind,
     GeminiEmbeddingProvider,
     IdentityScope,
+    MemoryEngine,
     MemoryIntent,
     MemoryPolicy,
     MemoryQueryRoute,
@@ -67,6 +68,7 @@ from agent_context_engine.memory import (
     PinnedConstraintBudgetError,
     PolicyEvidence,
     PolicyFilterResult,
+    PostgresMemoryEngine,
     QuarantinedProjectionEvent,
     QueryProfile,
     RetrievalWeights,
@@ -90,7 +92,7 @@ from agent_context_engine.operations import (
     PostgresCanaryKillSwitch,
     SQLiteCanaryKillSwitch,
 )
-from agent_context_engine.store import SQLiteEventLedger
+from agent_context_engine.store import PostgresEventLedger, SQLiteEventLedger
 
 __version__ = "0.4.0a1"
 
@@ -146,6 +148,7 @@ __all__ = (
     "LedgerError",
     "LedgerIntegrityError",
     "LedgerUnavailableError",
+    "MemoryEngine",
     "MemoryEngineError",
     "MemoryIntent",
     "MemoryNotFoundError",
@@ -159,6 +162,8 @@ __all__ = (
     "PolicyEvidence",
     "PolicyFilterResult",
     "PostgresCanaryKillSwitch",
+    "PostgresEventLedger",
+    "PostgresMemoryEngine",
     "ProjectionError",
     "QuarantinedProjectionEvent",
     "QueryProfile",

@@ -39,6 +39,7 @@ def verify_canary_readiness(repository_root: Path) -> dict[str, Any]:
         "redacted_operational_telemetry": True,
         "control_plane_failure_auto_stop": True,
         "deployment_shared_postgres_backend": True,
+        "deployment_shared_postgres_memory_backend": True,
     }
     if payload.get("runtime_controls") != expected_controls:
         raise CanaryReadinessViolation("canary runtime controls are incomplete")

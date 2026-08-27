@@ -16,6 +16,38 @@ from agent_context_engine import (
 )
 
 
+class _BackendIndependentMemoryEngine:
+    """Structural adapter used to prove tools do not require the SQLite concrete type."""
+
+    def __init__(self, delegate: SQLiteMemoryEngine) -> None:
+        self._delegate = delegate
+
+    @property
+    def namespace(self) -> str:
+        return self._delegate.namespace
+
+    def remember(self, *args: object, **kwargs: object) -> object:
+        return self._delegate.remember(*args, **kwargs)  # type: ignore[arg-type]
+
+    def search(self, *args: object, **kwargs: object) -> object:
+        return self._delegate.search(*args, **kwargs)  # type: ignore[arg-type]
+
+    def compile_context(self, *args: object, **kwargs: object) -> object:
+        return self._delegate.compile_context(*args, **kwargs)  # type: ignore[arg-type]
+
+    def get_current(self, *args: object, **kwargs: object) -> object:
+        return self._delegate.get_current(*args, **kwargs)  # type: ignore[arg-type]
+
+    def get_as_of(self, *args: object, **kwargs: object) -> object:
+        return self._delegate.get_as_of(*args, **kwargs)  # type: ignore[arg-type]
+
+    def get_as_known_at(self, *args: object, **kwargs: object) -> object:
+        return self._delegate.get_as_known_at(*args, **kwargs)  # type: ignore[arg-type]
+
+    def explain_claim(self, *args: object, **kwargs: object) -> object:
+        return self._delegate.explain_claim(*args, **kwargs)  # type: ignore[arg-type]
+
+
 def adapter(tmp_path: Path) -> tuple[SQLiteMemoryEngine, ToolCallingMemoryAdapter]:
     engine = SQLiteMemoryEngine(
         tmp_path / "ledger.sqlite3",
@@ -64,6 +96,23 @@ def test_tool_calling_adapter_runs_remember_search_and_context_end_to_end(
         "memory_search",
         "memory_compile_context",
     }
+
+
+def test_tool_calling_adapter_accepts_a_structural_memory_backend(tmp_path: Path) -> None:
+    engine, _ = adapter(tmp_path)
+    tools = ToolCallingMemoryAdapter(_BackendIndependentMemoryEngine(engine))  # type: ignore[arg-type]
+    try:
+        result = json.loads(
+            tools.execute(
+                "memory_remember",
+                {"text": "Ada avoids peanuts.", "memory_id": "diet"},
+                operation_id="backend-neutral-1",
+            )
+        )
+    finally:
+        engine.close()
+
+    assert result["memory"]["memory_id"] == "diet"
 
 
 def test_tool_calling_adapter_rejects_model_controlled_scope_and_missing_operation_id(

@@ -42,33 +42,50 @@ from agent_context_engine.memory.sqlite_projection import (
     QuarantinedProjectionEvent,
     SQLiteMemoryProjection,
 )
-from agent_context_engine.store import SQLiteEventLedger
+from agent_context_engine.store import EventLedger, SQLiteEventLedger
 
 
-class SQLiteMemoryEngine:
-    """A local memory API whose mutable views are derived from a verified ledger."""
+class _LedgerMemoryEngine:
+    """Shared implementation for memory views derived from a verified event ledger."""
 
     def __init__(
         self,
-        ledger_path: str | Path,
+        ledger: EventLedger,
         projection_path: str | Path,
         *,
         append_context: AppendContext,
-        epoch_id: str = "epoch-1",
         embedder: EmbeddingProvider | None = None,
     ) -> None:
+        self._initialize_components(
+            ledger,
+            projection_path,
+            append_context=append_context,
+            embedder=embedder,
+        )
+
+    def _initialize_components(
+        self,
+        ledger: EventLedger,
+        projection_path: str | Path,
+        *,
+        append_context: AppendContext,
+        embedder: EmbeddingProvider | None,
+    ) -> None:
+        """Initialize one engine from a durable ledger and disposable local projection."""
+
+        if not isinstance(ledger, EventLedger):
+            raise TypeError("ledger must implement EventLedger")
         if not isinstance(append_context, AppendContext):
+            ledger.close()
             raise TypeError("append_context must be an AppendContext")
-        if Path(ledger_path).resolve() == Path(projection_path).resolve():
-            raise ValueError("ledger_path and projection_path must be different")
         self._context = append_context
         self._embedder = embedder
-        self._validate_embedder()
         self._lock = RLock()
         self._closed = False
         self._projection_lag = False
-        self._ledger = SQLiteEventLedger(ledger_path, epoch_id=epoch_id)
+        self._ledger = ledger
         try:
+            self._validate_embedder()
             self._projection = SQLiteMemoryProjection(projection_path)
             self.synchronize()
         except BaseException:
@@ -528,7 +545,7 @@ class SQLiteMemoryEngine:
                 self._ledger.close()
                 self._closed = True
 
-    def __enter__(self) -> SQLiteMemoryEngine:
+    def __enter__(self) -> _LedgerMemoryEngine:
         self._require_open()
         return self
 
@@ -1007,3 +1024,27 @@ def _claim_from_stored(event: StoredEvent) -> ClaimRecord:
         status=ClaimStatus(status),
         supersedes=None if raw_supersedes is None else str(raw_supersedes),
     )
+
+
+class SQLiteMemoryEngine(_LedgerMemoryEngine):
+    """Local canonical SQLite ledger with a separate rebuildable SQLite projection."""
+
+    def __init__(
+        self,
+        ledger_path: str | Path,
+        projection_path: str | Path,
+        *,
+        append_context: AppendContext,
+        epoch_id: str = "epoch-1",
+        embedder: EmbeddingProvider | None = None,
+    ) -> None:
+        if not isinstance(append_context, AppendContext):
+            raise TypeError("append_context must be an AppendContext")
+        if Path(ledger_path).resolve() == Path(projection_path).resolve():
+            raise ValueError("ledger_path and projection_path must be different")
+        super().__init__(
+            SQLiteEventLedger(ledger_path, epoch_id=epoch_id),
+            projection_path,
+            append_context=append_context,
+            embedder=embedder,
+        )

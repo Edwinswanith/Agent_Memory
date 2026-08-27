@@ -200,6 +200,28 @@ engine.record_context_outcome(
 
 Never let the model choose the source authority. The tool adapter must create the canonical event after execution.
 
+## Production memory persistence
+
+Use `PostgresMemoryEngine` when canonical memory must be shared by multiple hosts. PostgreSQL is the
+durable ledger; the SQLite projection is local, disposable, and rebuilt from verified events.
+
+```python
+from agent_context_engine import PostgresMemoryEngine
+
+memory = PostgresMemoryEngine(
+    os.environ["ACE_POSTGRES_DSN"],
+    "/var/lib/agent-context/projection.sqlite3",
+    append_context=trusted_append_context,
+    initialize_schema=False,
+)
+```
+
+Apply `migrations/postgres/0001_agent_context.sql` before deployment using a migration owner. The
+runtime role should not own the tables, should not have `DELETE`, and should not have `UPDATE` on
+`agent_context_ledger_events` or `agent_context_active_epochs`. Each host needs a distinct writable
+projection path. Set `ACE_TEST_POSTGRES_DSN` in CI to execute sharing, concurrent append, recovery,
+tenant-isolation, and tamper-detection integration tests.
+
 ## Canary control backend
 
 Use `CanaryKillSwitch` only for a single-process development host. `SQLiteCanaryKillSwitch` proves
@@ -213,6 +235,7 @@ from agent_context_engine import PostgresCanaryKillSwitch
 kill_switch = PostgresCanaryKillSwitch(
     "postgresql://ace_control@database.internal/agent_context",
     scope="release-0.4.0-alpha.1",
+    initialize_schema=False,
 )
 ```
 

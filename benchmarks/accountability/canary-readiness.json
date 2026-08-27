@@ -48,7 +48,8 @@
     "persistent_shared_reference_kill_switch": true,
     "redacted_operational_telemetry": true,
     "control_plane_failure_auto_stop": true,
-    "deployment_shared_postgres_backend": true
+    "deployment_shared_postgres_backend": true,
+    "deployment_shared_postgres_memory_backend": true
   },
   "schema_version": "1",
   "traffic_percent": 5

@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
-from agent_context_engine.memory import SQLiteMemoryEngine
+from agent_context_engine.memory import MemoryEngine
 from agent_context_engine.memory.model import ClaimRecord, MemoryRecord, MemorySearchResult
 
 TOOL_DEFINITIONS: tuple[dict[str, object], ...] = (
@@ -109,9 +109,9 @@ TOOL_DEFINITIONS: tuple[dict[str, object], ...] = (
 class ToolCallingMemoryAdapter:
     """Dispatch validated model tool calls into one trusted engine scope."""
 
-    def __init__(self, engine: SQLiteMemoryEngine) -> None:
-        if not isinstance(engine, SQLiteMemoryEngine):
-            raise TypeError("engine must be a SQLiteMemoryEngine")
+    def __init__(self, engine: MemoryEngine) -> None:
+        if not isinstance(engine, MemoryEngine):
+            raise TypeError("engine must implement MemoryEngine")
         self._engine = engine
 
     @property

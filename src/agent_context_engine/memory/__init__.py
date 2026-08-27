@@ -31,6 +31,8 @@ from agent_context_engine.memory.policy import (
     PolicyEvidence,
     PolicyFilterResult,
 )
+from agent_context_engine.memory.postgres_engine import PostgresMemoryEngine
+from agent_context_engine.memory.protocols import MemoryEngine
 from agent_context_engine.memory.retrieval import QueryProfile, RetrievalWeights, retrieval_weights
 from agent_context_engine.memory.routing import MemoryIntent, MemoryQueryRoute, route_memory_query
 from agent_context_engine.memory.sqlite_projection import QuarantinedProjectionEvent
@@ -54,6 +56,7 @@ __all__ = (
     "EvidenceKind",
     "GeminiEmbeddingProvider",
     "IdentityScope",
+    "MemoryEngine",
     "MemoryIntent",
     "MemoryPolicy",
     "MemoryQueryRoute",
@@ -63,6 +66,7 @@ __all__ = (
     "PinnedConstraintBudgetError",
     "PolicyEvidence",
     "PolicyFilterResult",
+    "PostgresMemoryEngine",
     "QuarantinedProjectionEvent",
     "QueryProfile",
     "RetrievalWeights",

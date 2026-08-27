@@ -20,7 +20,8 @@ safety invariants, task value, cost, or latency violates the release policy.
 
 - Focused canary, readiness, release, external-attestation, and operational-drill suites: 34 passed.
 - Fresh local PostgreSQL 16 integration: 2 passed.
-- Full package suite: 508 passed, 3 documented skips, 85.86% coverage.
+- Superseded package snapshot: 508 passed, 3 documented skips, 85.86% coverage. The production
+  persistence phase adds separately recorded PostgreSQL memory-engine evidence.
 - Ruff, strict mypy, Bandit, artifact reproduction, and diff checks: passed.
 
 ## Evidence boundary

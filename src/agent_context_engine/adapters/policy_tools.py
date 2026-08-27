@@ -12,7 +12,7 @@ from agent_context_engine.adapters.tool_calling import (
     TOOL_DEFINITIONS,
     ToolCallingMemoryAdapter,
 )
-from agent_context_engine.memory import SQLiteMemoryEngine
+from agent_context_engine.memory import MemoryEngine
 from agent_context_engine.memory.policy import (
     ActionDecision,
     ActionRequest,
@@ -161,7 +161,7 @@ class PolicyEnforcedToolAdapter:
 
     def __init__(
         self,
-        engine: SQLiteMemoryEngine,
+        engine: MemoryEngine,
         *,
         actor_id: str,
         actions: Iterable[ActionTool],
@@ -170,8 +170,8 @@ class PolicyEnforcedToolAdapter:
         audit_sink: ActionAuditSink,
         policy: MemoryPolicy | None = None,
     ) -> None:
-        if not isinstance(engine, SQLiteMemoryEngine):
-            raise TypeError("engine must be a SQLiteMemoryEngine")
+        if not isinstance(engine, MemoryEngine):
+            raise TypeError("engine must implement MemoryEngine")
         self._memory = ToolCallingMemoryAdapter(engine)
         self._namespace = engine.namespace
         self._actor_id = _required_text(actor_id, field="actor_id")
