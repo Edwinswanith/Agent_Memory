@@ -1,0 +1,7 @@
+{
+  "cross_configuration_replay_required": true,
+  "maximum_shared_family_gain_difference": 0.1,
+  "minimum_independent_corpora": 3,
+  "primary_contrast": "agent_context_engine_vs_rolling_summary",
+  "schema_version": "1"
+}

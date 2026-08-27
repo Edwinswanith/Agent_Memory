@@ -9,6 +9,10 @@ This directory separates published regression evidence from the next promotion e
   split roles, and scorer-only access to sealed-final oracles.
 - `promotion-policy-v2.json` pre-registers success, cost, latency, temporal, abstention, and
   zero-tolerance safety gates before the next sealed-final outcomes are opened.
+- `reconciliation-policy.json` and `reconciliation/` compare the earlier 160-task regression with
+  the 120-task successor result without pooling heterogeneous configurations. The machine gate is
+  `NO_GO` for leadership evidence until cross-configuration replay, effect consistency, and a third
+  independently authored corpus are present.
 - `hardening/` contains reproducible procedural cases with 100--1,000-event histories and
   5--20 updates. Runtime cases and scorer-only oracles are separate files; the sealed-final
   outcomes are forbidden for tuning. Each zero-tolerance safety family contains 300 cases.
@@ -28,5 +32,5 @@ This directory separates published regression evidence from the next promotion e
   authorize a live canary.
 
 Run `make accountability-contract-verify hardening-dataset-verify hardening-policy-verify
-successor-reproduce successor-sealed-verify final-evidence-verify` before changing the engine or
-evaluation harness.
+successor-reproduce successor-sealed-verify evidence-reconciliation-verify final-evidence-verify`
+before changing the engine or evaluation harness.

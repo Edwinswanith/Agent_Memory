@@ -379,6 +379,14 @@ is process-local reference behavior and must be replaced by a proven deployment-
 [final evidence report](benchmarks/accountability/final/FINAL_EVIDENCE_REPORT.md) and reproduce it
 with `make successor-sealed-verify final-evidence-verify`.
 
+The successor result is not pooled with the earlier 160-task regression. A frozen reconciliation
+shows that their configuration and system-prompt hashes differ, and that the ACE-minus-rolling
+effect differs by 100 points on both temporal and same-entity-distractor families. Leadership
+evidence therefore remains **NO GO** pending cross-configuration replay and a third independently
+authored corpus. See the
+[cross-corpus reconciliation](benchmarks/accountability/reconciliation/EVIDENCE_RECONCILIATION_REPORT.md)
+and reproduce it with `make evidence-reconciliation-verify`.
+
 After observational shadow passes, the next product evidence is a paired internal evaluation against the existing workflow using identical models, tools, tasks, token ceilings, latency limits, verification rules, and security tests. The cross-technique microbenchmark above does not replace a standard LongMemEval/LoCoMo task evaluation. A full neutral ten-arm comparison is required only before market-superiority claims. See [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md) and [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md).
 
 ## What is deliberately deferred
