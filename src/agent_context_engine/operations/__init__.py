@@ -5,9 +5,15 @@ from agent_context_engine.operations.canary import (
     CanaryController,
     CanaryDecision,
     CanaryKillSwitch,
+    CanaryKillSwitchBackend,
     CanaryObservation,
     CanaryReadiness,
     CanaryRequest,
+    CanaryTelemetry,
+    CanaryTelemetryEvent,
+    InMemoryCanaryTelemetry,
+    PostgresCanaryKillSwitch,
+    SQLiteCanaryKillSwitch,
 )
 
 __all__ = [
@@ -15,7 +21,13 @@ __all__ = [
     "CanaryController",
     "CanaryDecision",
     "CanaryKillSwitch",
+    "CanaryKillSwitchBackend",
     "CanaryObservation",
     "CanaryReadiness",
     "CanaryRequest",
+    "CanaryTelemetry",
+    "CanaryTelemetryEvent",
+    "InMemoryCanaryTelemetry",
+    "PostgresCanaryKillSwitch",
+    "SQLiteCanaryKillSwitch",
 ]

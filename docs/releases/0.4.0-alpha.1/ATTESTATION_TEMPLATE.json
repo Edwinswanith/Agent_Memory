@@ -9,9 +9,9 @@
   },
   "maintainer_assistance_required": false,
   "observed_result": {
-    "documented_skips": 1,
+    "documented_skips": 3,
     "final_decision_before_attestation": "NO_GO",
-    "passing_tests": 490,
+    "passing_tests": 508,
     "sealed_cases": 120,
     "sealed_runs": 360,
     "successor_evidence_decision": "GO"

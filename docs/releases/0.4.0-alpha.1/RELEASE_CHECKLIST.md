@@ -39,6 +39,8 @@ git push origin v0.4.0-alpha.1
 
 - [ ] Complete every evidence field in `benchmarks/accountability/canary-readiness.json`
 - [ ] Prove the deployment-wide kill switch is checked on every admission and propagates instantly
+- [x] Pass the local shared-state, fail-closed telemetry, and baseline-fallback reference drill with
+      `make operational-drill-verify` (this does not satisfy the deployment-wide item above)
 - [ ] Limit deterministic allocation to five percent of allowlisted tenants and low-risk task types
 - [ ] Assign an on-call owner and verify dashboards, alerts, retention, and incident procedures
 - [ ] Run and record rollback, tenant-isolation, and hard-invariant auto-stop drills

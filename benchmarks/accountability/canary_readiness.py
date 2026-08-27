@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from benchmarks.accountability.operational_drill import verify_operational_drill
+
 
 class CanaryReadinessViolation(ValueError):
     """Raised when the saved operational readiness contract is malformed."""
@@ -33,6 +35,10 @@ def verify_canary_readiness(repository_root: Path) -> dict[str, Any]:
         "maximum_traffic_percent": 10,
         "minimum_monitoring_pairs": 20,
         "paired_value_economic_auto_stop": True,
+        "persistent_shared_reference_kill_switch": True,
+        "redacted_operational_telemetry": True,
+        "control_plane_failure_auto_stop": True,
+        "deployment_shared_postgres_backend": True,
     }
     if payload.get("runtime_controls") != expected_controls:
         raise CanaryReadinessViolation("canary runtime controls are incomplete")
@@ -52,8 +58,15 @@ def verify_canary_readiness(repository_root: Path) -> dict[str, Any]:
                 raise CanaryReadinessViolation(f"passed canary gate lacks evidence: {name}")
         else:
             blockers.append(str(name))
+    local_preflight = payload.get("local_preflight")
+    if local_preflight != {
+        "operational_drill": "benchmarks/accountability/operations/operational-drill.json"
+    }:
+        raise CanaryReadinessViolation("canary local preflight is incomplete")
+    drill = verify_operational_drill(repository_root)
     return {
         "blocking_gates": sorted(blockers),
+        "local_preflight_verified": drill["status"] == "verified",
         "runtime_controls_verified": True,
         "traffic_percent": traffic,
     }

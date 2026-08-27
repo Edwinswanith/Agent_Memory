@@ -42,6 +42,7 @@ def test_final_gate_accepts_successor_value_evidence_but_requires_external_repro
     }
     assert decision["successor_evidence"]["cost_per_success_ratio"] < 1
     assert decision["canary_readiness"]["runtime_controls_verified"] is True
+    assert decision["canary_readiness"]["local_preflight_verified"] is True
     assert decision["canary_readiness"]["traffic_percent"] == 5
 
 
@@ -87,6 +88,7 @@ def test_final_report_is_concise_and_names_completed_and_blocking_evidence() -> 
     assert "80/120" in report
     assert "Evidence promotion gate: GO" in report
     assert "Runtime canary controls are implemented and verified" in report
+    assert "PostgreSQL backend" in report
     assert "hosted_ci_verified" in report
     assert len(report.splitlines()) < 100
 

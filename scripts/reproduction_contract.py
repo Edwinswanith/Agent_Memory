@@ -56,9 +56,9 @@ def verify_reproduction_contract(repository_root: Path) -> dict[str, Any]:
     }
     expected_observed = {
         "capture_sha256": expectations.get("capture_sha256"),
-        "documented_skips": 1,
+        "documented_skips": 3,
         "final_decision_before_external_attestation": "NO_GO",
-        "passing_tests": 490,
+        "passing_tests": 508,
         "status": "verified",
         "successor_decision": "GO",
     }

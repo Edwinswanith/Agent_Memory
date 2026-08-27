@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "allowlist_rejection": true,
+    "hard_invariant_activates_switch": true,
+    "other_instance_observes_switch": true,
+    "post_stop_admission_returns_to_baseline": true,
+    "redacted_telemetry_emitted": true,
+    "telemetry_failure_stops_canary": true
+  },
+  "classification": "single_filesystem_multi_instance_reference",
+  "deployment_wide_proof": false,
+  "kill_reason": "HARD_INVARIANT_FAILURE",
+  "passed": true,
+  "schema_version": "1",
+  "telemetry_event_types": [
+    "ADMISSION",
+    "OBSERVATION_ACCEPTED",
+    "KILL_SWITCH_ACTIVATED"
+  ]
+}

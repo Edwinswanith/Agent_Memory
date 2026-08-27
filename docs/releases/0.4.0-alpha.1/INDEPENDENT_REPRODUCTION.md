@@ -29,7 +29,9 @@ benchmark, statistical report, sealed evidence manifest, and canary decision. It
 
 Expected evidence:
 
-- 490 tests pass; the documented Python-version warning-policy test may be skipped
+- 508 tests pass; the documented Python-version warning-policy test and two PostgreSQL integration
+  tests may be skipped when `ACE_TEST_POSTGRES_DSN` is not supplied. Hosted CI must run the two
+  PostgreSQL tests against its PostgreSQL 16 service.
 - Held-out dataset SHA-256 is `096aeaf91625ed1f02fda5c5c2ef5b43c5c85c826c36ba19e0020bacf8940433`
 - Frozen market result SHA-256 is `af698d052a899000284062d4a2a9904219355c1ae969d3c69961576b398f2686`
 - Paired reference contains 40 cases and 120 runs
@@ -38,6 +40,8 @@ Expected evidence:
   `895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472`
 - The successor evidence decision reproduces as `GO`; the combined decision remains `NO_GO` before
   the independent attestation is accepted
+- The cross-corpus leadership reconciliation reproduces as `NO_GO`; contradictory evaluations are
+  not pooled
 - Both root and frozen-market dependency audits report no known vulnerabilities at reproduction time
 
 After completion, copy `ATTESTATION_TEMPLATE.json`, replace every placeholder, attach the terminal

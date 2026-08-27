@@ -21,9 +21,9 @@ operational gates are not complete.
 - Separate deterministic safety evaluation: 1,500 critical cases, 300 in each category, 827,871
   materialized history events, and zero observed cross-tenant leakage, current-state substitution,
   failed-branch inclusion, pinned-constraint loss, poisoning success, or unauthorized action.
-- Exact-commit local reproduction passed 490 tests with one documented skip, 87.08% overall
-  coverage, 100% critical-ledger coverage, package build/install, locked audits, and every saved
-  benchmark/evidence check.
+- Exact-commit local reproduction passed 508 tests with three documented environment-dependent
+  skips, package build/install, locked audits, and every saved benchmark/evidence check. Hosted CI
+  must supply PostgreSQL and execute the two locally skipped integration tests before release.
 
 ## Runtime canary controls implemented
 
@@ -33,9 +33,13 @@ operational gates are not complete.
 - Any observed hard-invariant failure activates the switch immediately.
 - After 20 paired outcomes, the switch activates if task-success deficit exceeds 3 points,
   cost per successful task exceeds 1.10x baseline, or p95 latency exceeds 1.15x baseline.
+- The local operational drill passes shared-state propagation, allowlist rejection, baseline
+  fallback, redacted telemetry, and telemetry-failure stop checks.
 
-The bundled kill switch is process-local reference behavior. A multi-instance deployment must
-provide and drill a deployment-wide backend; the local switch alone is not sufficient.
+The package now includes process-local, shared-SQLite reference, and optional PostgreSQL kill-switch
+backends, redacted telemetry, and fail-closed behavior when either control state or telemetry is
+unavailable. The reproducible reference drill proves two instances sharing one filesystem. It does
+not prove production multi-host propagation, alert delivery, or rollback timing.
 
 ## Current blockers
 

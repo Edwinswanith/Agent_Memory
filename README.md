@@ -375,9 +375,12 @@ independent external reproduction, hosted CI, protected `main`, a signed release
 observability/ownership/retention, and rollback drills are still missing, so the combined final gate
 remains **NO GO**. The default-off `CanaryController` now enforces a deterministic five-to-ten-percent
 allowlisted low-risk slice and stops on any observed hard-invariant failure; its bundled kill switch
-is process-local reference behavior and must be replaced by a proven deployment-wide backend. See the
+supports process-local, shared-SQLite reference, and optional PostgreSQL deployment backends. The
+controller fails closed on control-plane or telemetry failure, and a reproducible local drill proves
+multi-instance propagation on one filesystem. A real deployment must still prove multi-host
+propagation, alert delivery, and rollback timing. See the
 [final evidence report](benchmarks/accountability/final/FINAL_EVIDENCE_REPORT.md) and reproduce it
-with `make successor-sealed-verify final-evidence-verify`.
+with `make successor-sealed-verify operational-drill-verify final-evidence-verify`.
 
 The successor result is not pooled with the earlier 160-task regression. A frozen reconciliation
 shows that their configuration and system-prompt hashes differ, and that the ACE-minus-rolling

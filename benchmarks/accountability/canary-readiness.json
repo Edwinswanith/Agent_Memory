@@ -29,6 +29,9 @@
       "passed": false
     }
   },
+  "local_preflight": {
+    "operational_drill": "benchmarks/accountability/operations/operational-drill.json"
+  },
   "runtime_controls": {
     "allowlisted_low_risk_only": true,
     "default_disabled": true,
@@ -41,7 +44,11 @@
     "maximum_task_success_deficit": 0.03,
     "maximum_traffic_percent": 10,
     "minimum_monitoring_pairs": 20,
-    "paired_value_economic_auto_stop": true
+    "paired_value_economic_auto_stop": true,
+    "persistent_shared_reference_kill_switch": true,
+    "redacted_operational_telemetry": true,
+    "control_plane_failure_auto_stop": true,
+    "deployment_shared_postgres_backend": true
   },
   "schema_version": "1",
   "traffic_percent": 5

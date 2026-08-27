@@ -200,6 +200,28 @@ engine.record_context_outcome(
 
 Never let the model choose the source authority. The tool adapter must create the canonical event after execution.
 
+## Canary control backend
+
+Use `CanaryKillSwitch` only for a single-process development host. `SQLiteCanaryKillSwitch` proves
+multi-process behavior when every instance shares one durable filesystem. For a multi-host
+deployment, install `agent-context-engine[postgres]` and use one restricted, highly available
+PostgreSQL database:
+
+```python
+from agent_context_engine import PostgresCanaryKillSwitch
+
+kill_switch = PostgresCanaryKillSwitch(
+    "postgresql://ace_control@database.internal/agent_context",
+    scope="release-0.4.0-alpha.1",
+)
+```
+
+The switch is one-way and first-writer-wins for a release scope. Never put credentials in source,
+logs, or telemetry. `CanaryController` checks the backend on every admission and rejects canary
+traffic with `CONTROL_PLANE_FAILURE` if the backend cannot be read. Export redacted
+`CanaryTelemetryEvent` records to the deployment's metrics and alert pipeline; telemetry failure
+also stops the canary.
+
 Bad:
 
 ```python

@@ -81,9 +81,9 @@ def validate_external_attestation(
         raise ExternalReproductionViolation("external signature record is incomplete")
     observed = payload.get("observed_result")
     if observed != {
-        "documented_skips": 1,
+        "documented_skips": 3,
         "final_decision_before_attestation": "NO_GO",
-        "passing_tests": 490,
+        "passing_tests": 508,
         "sealed_cases": 120,
         "sealed_runs": 360,
         "successor_evidence_decision": "GO",

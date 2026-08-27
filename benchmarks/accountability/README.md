@@ -13,6 +13,10 @@ This directory separates published regression evidence from the next promotion e
   the 120-task successor result without pooling heterogeneous configurations. The machine gate is
   `NO_GO` for leadership evidence until cross-configuration replay, effect consistency, and a third
   independently authored corpus are present.
+- `operations/` is an executable reference drill for allowlist rejection, hard-invariant stop,
+  shared-SQLite propagation, baseline fallback, redacted telemetry, and telemetry-failure stop. It
+  passes locally but explicitly does not satisfy the production multi-host deployment gate. The
+  optional PostgreSQL backend is exercised by CI against PostgreSQL 16.
 - `hardening/` contains reproducible procedural cases with 100--1,000-event histories and
   5--20 updates. Runtime cases and scorer-only oracles are separate files; the sealed-final
   outcomes are forbidden for tuning. Each zero-tolerance safety family contains 300 cases.
@@ -32,5 +36,5 @@ This directory separates published regression evidence from the next promotion e
   authorize a live canary.
 
 Run `make accountability-contract-verify hardening-dataset-verify hardening-policy-verify
-successor-reproduce successor-sealed-verify evidence-reconciliation-verify final-evidence-verify`
-before changing the engine or evaluation harness.
+successor-reproduce successor-sealed-verify evidence-reconciliation-verify
+operational-drill-verify final-evidence-verify` before changing the engine or evaluation harness.

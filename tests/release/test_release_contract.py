@@ -49,6 +49,7 @@ def test_external_reproduction_handoff_covers_build_evaluation_and_release() -> 
     for command in (
         "release_contract.py",
         "benchmark-reproduce",
+        "evidence-reconciliation-verify",
         "paired-analysis-verify",
         "paired-promotion-verify",
         ".venv/bin/pytest",
@@ -61,7 +62,7 @@ def test_external_reproduction_handoff_covers_build_evaluation_and_release() -> 
     assert "External reproduction" in checklist
     assert "**NO GO for live traffic.**" in live_report
     assert "Required sequence to authorize a 5% canary" in live_report
-    assert "deployment-wide backend" in live_report
+    assert "production multi-host propagation" in live_report
 
 
 def test_release_runner_pins_trusted_signing_identity() -> None:
@@ -89,15 +90,29 @@ def test_independent_reproduction_contract_binds_sealed_evidence() -> None:
     ).read_text(encoding="utf-8")
 
     assert report["status"] == "verified"
-    assert report["passing_tests"] == 490
+    assert report["passing_tests"] == 508
     assert report["successor_decision"] == "GO"
     assert report["capture_sha256"] == (
         "895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472"
     )
     assert template["schema_version"] == "1"
+    assert template["observed_result"]["passing_tests"] == 508
     assert template["performed_by"] == "independent_engineer"
     assert template["sealed_evidence_manifest_sha256"] == (
         "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e"
     )
-    assert "490 tests pass" in guide
+    assert "508 tests pass" in guide
     assert "successor evidence decision reproduces as `GO`" in guide
+
+
+def test_ci_reproduces_the_cross_corpus_evidence_boundary() -> None:
+    workflow = (REPOSITORY_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+    assert "make evidence-reconciliation-verify" in workflow
+
+
+def test_ci_executes_postgres_control_integration() -> None:
+    workflow = (REPOSITORY_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+    assert "postgres:16" in workflow
+    assert "ACE_TEST_POSTGRES_DSN" in workflow

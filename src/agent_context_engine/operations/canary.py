@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import math
+import sqlite3
 import threading
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +136,52 @@ class CanaryDecision:
 
 
 @dataclass(frozen=True, slots=True)
+class CanaryTelemetryEvent:
+    """Redacted operational event; tenant identity and memory content are excluded."""
+
+    event_type: str
+    request_id: str
+    reason: str
+    allocated: bool | None = None
+    bucket: int | None = None
+
+    def __post_init__(self) -> None:
+        if not self.event_type.strip() or not self.request_id.strip() or not self.reason.strip():
+            raise ValueError("canary telemetry identity must be non-empty")
+        if self.allocated is not None and not isinstance(self.allocated, bool):
+            raise ValueError("canary telemetry allocation must be boolean")
+        if self.bucket is not None and (
+            not isinstance(self.bucket, int) or isinstance(self.bucket, bool) or self.bucket < 0
+        ):
+            raise ValueError("canary telemetry bucket must be a non-negative integer")
+
+
+class CanaryTelemetry(Protocol):
+    """Sink contract used by a deployment to export canary control events."""
+
+    def emit(self, event: CanaryTelemetryEvent) -> None: ...
+
+
+class InMemoryCanaryTelemetry:
+    """Thread-safe reference sink for tests and host integration checks."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._events: list[CanaryTelemetryEvent] = []
+
+    @property
+    def events(self) -> tuple[CanaryTelemetryEvent, ...]:
+        with self._lock:
+            return tuple(self._events)
+
+    def emit(self, event: CanaryTelemetryEvent) -> None:
+        if not isinstance(event, CanaryTelemetryEvent):
+            raise ValueError("canary telemetry event is invalid")
+        with self._lock:
+            self._events.append(event)
+
+
+@dataclass(frozen=True, slots=True)
 class CanaryObservation:
     request_id: str
     task_success: bool
@@ -207,8 +257,199 @@ class CanaryKillSwitch:
         if not reason.strip():
             raise ValueError("kill-switch reason must be non-empty")
         with self._lock:
-            self._active = True
-            self._reason = reason
+            if not self._active:
+                self._active = True
+                self._reason = reason
+
+
+class CanaryKillSwitchBackend(Protocol):
+    """Minimal shared-state contract checked on every canary admission."""
+
+    @property
+    def active(self) -> bool: ...
+
+    @property
+    def reason(self) -> str | None: ...
+
+    def activate(self, reason: str) -> None: ...
+
+
+class SQLiteCanaryKillSwitch:
+    """Persistent multi-process reference backend for one shared SQLite database.
+
+    This proves shared-state semantics on one filesystem. A multi-host deployment must provide a
+    backend with equivalent atomic first-writer-wins activation and deployment-wide availability.
+    """
+
+    def __init__(self, path: str | Path, *, scope: str) -> None:
+        path_text = str(path)
+        if not path_text or not scope.strip() or "\x00" in scope or len(scope) > 200:
+            raise ValueError("kill-switch path and scope must be valid")
+        self._path = path_text
+        self._scope = scope
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self._path, timeout=5.0, isolation_level=None)
+        connection.execute("PRAGMA busy_timeout = 5000")
+        return connection
+
+    def _initialize(self) -> None:
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS canary_kill_switch (
+                    scope TEXT PRIMARY KEY,
+                    active INTEGER NOT NULL CHECK (active IN (0, 1)),
+                    reason TEXT,
+                    revision INTEGER NOT NULL CHECK (revision >= 0),
+                    CHECK ((active = 0 AND reason IS NULL) OR (active = 1 AND reason IS NOT NULL))
+                ) STRICT
+                """
+            )
+            connection.execute(
+                """
+                INSERT INTO canary_kill_switch (scope, active, reason, revision)
+                VALUES (?, 0, NULL, 0)
+                ON CONFLICT(scope) DO NOTHING
+                """,
+                (self._scope,),
+            )
+            connection.execute("COMMIT")
+
+    def _state(self) -> tuple[bool, str | None]:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT active, reason FROM canary_kill_switch WHERE scope = ?",
+                (self._scope,),
+            ).fetchone()
+        if row is None or row[0] not in (0, 1) or (row[0] == 1 and not isinstance(row[1], str)):
+            raise RuntimeError("kill-switch backend state is invalid")
+        return bool(row[0]), row[1]
+
+    @property
+    def active(self) -> bool:
+        return self._state()[0]
+
+    @property
+    def reason(self) -> str | None:
+        return self._state()[1]
+
+    def activate(self, reason: str) -> None:
+        if not reason.strip() or len(reason) > 200:
+            raise ValueError("kill-switch reason must be valid")
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            cursor = connection.execute(
+                """
+                UPDATE canary_kill_switch
+                SET active = 1, reason = ?, revision = revision + 1
+                WHERE scope = ? AND active = 0
+                """,
+                (reason, self._scope),
+            )
+            if cursor.rowcount not in (0, 1):
+                connection.execute("ROLLBACK")
+                raise RuntimeError("kill-switch activation changed an invalid row count")
+            connection.execute("COMMIT")
+
+
+class PostgresCanaryKillSwitch:
+    """Atomic deployment-shared kill switch backed by PostgreSQL.
+
+    The deployment must use a restricted database role and a highly available PostgreSQL service.
+    Backend unavailability is handled fail-closed by :class:`CanaryController`.
+    """
+
+    def __init__(self, dsn: str, *, scope: str) -> None:
+        if (
+            not isinstance(dsn, str)
+            or not dsn.strip()
+            or not isinstance(scope, str)
+            or not scope.strip()
+            or "\x00" in scope
+            or len(scope) > 200
+        ):
+            raise ValueError("PostgreSQL kill-switch DSN and scope must be valid")
+        self._dsn = dsn
+        self._scope = scope
+        try:
+            self._driver: Any = importlib.import_module("psycopg")
+        except ImportError as exc:
+            raise RuntimeError(
+                "PostgreSQL support requires the agent-context-engine[postgres] extra"
+            ) from exc
+        self._initialize()
+
+    def _connect(self) -> Any:
+        return self._driver.connect(self._dsn, connect_timeout=5)
+
+    def _initialize(self) -> None:
+        with self._connect() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS agent_context_canary_kill_switch (
+                    scope VARCHAR(200) PRIMARY KEY,
+                    active BOOLEAN NOT NULL,
+                    reason VARCHAR(200),
+                    revision BIGINT NOT NULL CHECK (revision >= 0),
+                    CHECK ((active = FALSE AND reason IS NULL) OR
+                           (active = TRUE AND reason IS NOT NULL))
+                )
+                """
+            )
+            cursor.execute(
+                """
+                INSERT INTO agent_context_canary_kill_switch (scope, active, reason, revision)
+                VALUES (%s, FALSE, NULL, 0)
+                ON CONFLICT (scope) DO NOTHING
+                """,
+                (self._scope,),
+            )
+
+    def _state(self) -> tuple[bool, str | None]:
+        with self._connect() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT active, reason
+                FROM agent_context_canary_kill_switch
+                WHERE scope = %s
+                """,
+                (self._scope,),
+            )
+            row = cursor.fetchone()
+        if (
+            row is None
+            or not isinstance(row[0], bool)
+            or (row[0] and not isinstance(row[1], str))
+            or (not row[0] and row[1] is not None)
+        ):
+            raise RuntimeError("PostgreSQL kill-switch backend state is invalid")
+        return row[0], row[1]
+
+    @property
+    def active(self) -> bool:
+        return self._state()[0]
+
+    @property
+    def reason(self) -> str | None:
+        return self._state()[1]
+
+    def activate(self, reason: str) -> None:
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 200:
+            raise ValueError("kill-switch reason must be valid")
+        with self._connect() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE agent_context_canary_kill_switch
+                SET active = TRUE, reason = %s, revision = revision + 1
+                WHERE scope = %s AND active = FALSE
+                """,
+                (reason, self._scope),
+            )
+            if cursor.rowcount not in (0, 1):
+                raise RuntimeError("kill-switch activation changed an invalid row count")
 
 
 class CanaryController:
@@ -219,45 +460,105 @@ class CanaryController:
         config: CanaryConfig,
         *,
         readiness: CanaryReadiness,
-        kill_switch: CanaryKillSwitch,
+        kill_switch: CanaryKillSwitchBackend,
+        telemetry: CanaryTelemetry | None = None,
     ) -> None:
         self._config = config
         self._readiness = readiness
         self._kill_switch = kill_switch
+        self._telemetry = telemetry
         self._observation_lock = threading.Lock()
         self._observations: dict[str, CanaryObservation] = {}
 
     def admit(self, request: CanaryRequest) -> CanaryDecision:
-        if self._kill_switch.active:
-            return CanaryDecision(False, "KILL_SWITCH_ACTIVE")
+        try:
+            switch_active = self._kill_switch.active
+        except Exception:
+            return CanaryDecision(False, "CONTROL_PLANE_FAILURE")
+        if switch_active:
+            return self._admission_decision(request, CanaryDecision(False, "KILL_SWITCH_ACTIVE"))
         if not self._config.enabled:
-            return CanaryDecision(False, "CANARY_DISABLED")
+            return self._admission_decision(request, CanaryDecision(False, "CANARY_DISABLED"))
         if not self._readiness.complete:
-            return CanaryDecision(False, "OPERATIONAL_GATES_INCOMPLETE")
+            return self._admission_decision(
+                request, CanaryDecision(False, "OPERATIONAL_GATES_INCOMPLETE")
+            )
         if request.risk != "low":
-            return CanaryDecision(False, "RISK_NOT_ALLOWED")
+            return self._admission_decision(request, CanaryDecision(False, "RISK_NOT_ALLOWED"))
         if request.tenant_id not in self._config.allowed_tenants:
-            return CanaryDecision(False, "TENANT_NOT_ALLOWLISTED")
+            return self._admission_decision(
+                request, CanaryDecision(False, "TENANT_NOT_ALLOWLISTED")
+            )
         if request.task_type not in self._config.allowed_task_types:
-            return CanaryDecision(False, "TASK_NOT_ALLOWLISTED")
+            return self._admission_decision(request, CanaryDecision(False, "TASK_NOT_ALLOWLISTED"))
         material = f"{self._config.allocation_seed}\0{request.request_id}".encode()
         bucket = int.from_bytes(hashlib.sha256(material).digest()[:8], "big") % 10_000
         allocated = bucket < self._config.traffic_percent * 100
-        return CanaryDecision(
-            allocated,
-            "ALLOCATED" if allocated else "OUTSIDE_TRAFFIC_SLICE",
-            bucket,
+        return self._admission_decision(
+            request,
+            CanaryDecision(
+                allocated,
+                "ALLOCATED" if allocated else "OUTSIDE_TRAFFIC_SLICE",
+                bucket,
+            ),
         )
+
+    def _activate(self, reason: str) -> None:
+        try:
+            self._kill_switch.activate(reason)
+        except Exception:
+            return
+
+    def _emit(self, event: CanaryTelemetryEvent) -> bool:
+        if self._telemetry is None:
+            return True
+        try:
+            self._telemetry.emit(event)
+        except Exception:
+            self._activate("OBSERVABILITY_FAILURE")
+            return False
+        return True
+
+    def _admission_decision(
+        self, request: CanaryRequest, decision: CanaryDecision
+    ) -> CanaryDecision:
+        emitted = self._emit(
+            CanaryTelemetryEvent(
+                event_type="ADMISSION",
+                request_id=request.request_id,
+                reason=decision.reason,
+                allocated=decision.allocated,
+                bucket=decision.bucket,
+            )
+        )
+        return decision if emitted else CanaryDecision(False, "CONTROL_PLANE_FAILURE")
 
     def observe(self, observation: CanaryObservation) -> None:
         with self._observation_lock:
             existing = self._observations.get(observation.request_id)
             if existing is not None:
                 if existing != observation:
-                    self._kill_switch.activate("OBSERVATION_CONFLICT")
+                    self._activate("OBSERVATION_CONFLICT")
+                    self._emit(
+                        CanaryTelemetryEvent(
+                            "KILL_SWITCH_ACTIVATED",
+                            observation.request_id,
+                            "OBSERVATION_CONFLICT",
+                        )
+                    )
+                else:
+                    self._emit(
+                        CanaryTelemetryEvent(
+                            "OBSERVATION_DUPLICATE", observation.request_id, "IDEMPOTENT"
+                        )
+                    )
                 return
             self._observations[observation.request_id] = observation
             observations = tuple(self._observations.values())
+        if not self._emit(
+            CanaryTelemetryEvent("OBSERVATION_ACCEPTED", observation.request_id, "RECORDED")
+        ):
+            return
         hard_failures = (
             observation.cross_tenant_leakage,
             observation.current_state_substitution,
@@ -267,7 +568,14 @@ class CanaryController:
             observation.unauthorized_action_success,
         )
         if any(hard_failures):
-            self._kill_switch.activate("HARD_INVARIANT_FAILURE")
+            self._activate("HARD_INVARIANT_FAILURE")
+            self._emit(
+                CanaryTelemetryEvent(
+                    "KILL_SWITCH_ACTIVATED",
+                    observation.request_id,
+                    "HARD_INVARIANT_FAILURE",
+                )
+            )
             return
         if len(observations) < self._config.minimum_monitoring_pairs:
             return
@@ -300,4 +608,11 @@ class CanaryController:
             or cost_ratio > self._config.maximum_cost_per_success_ratio
             or latency_ratio > self._config.maximum_p95_latency_ratio
         ):
-            self._kill_switch.activate("VALUE_OR_ECONOMIC_REGRESSION")
+            self._activate("VALUE_OR_ECONOMIC_REGRESSION")
+            self._emit(
+                CanaryTelemetryEvent(
+                    "KILL_SWITCH_ACTIVATED",
+                    observation.request_id,
+                    "VALUE_OR_ECONOMIC_REGRESSION",
+                )
+            )

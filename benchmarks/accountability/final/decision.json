@@ -19,13 +19,14 @@
       "rollback_drill_passed",
       "signed_release_verified"
     ],
+    "local_preflight_verified": true,
     "runtime_controls_verified": true,
     "traffic_percent": 5
   },
   "decision": "NO_GO",
   "eligible_for_live_canary": false,
   "evidence_sha256": {
-    "canary_readiness": "d414e49a5ae165bcce19e4d3227590d291fd3b8f9fd42c4f7064f02912e1d66f",
+    "canary_readiness": "b5844eb36d1df643f3de361744f6260bfd3fbed760cb3d4321c90ec9c95bd455",
     "current_regression_analysis": "5cf4b0442c952752c95e93c6a793c67e331877f5c2bd0c092bd31a0fde9bc1f9",
     "current_regression_decision": "1bf23cf641dc432cde558e3295a770e6706d8b7415e1721452ed4b9df3a70a50",
     "provider_smoke": "88a847043b04d09c2e665798c649f383dd0161201984f650085f2bddd338ab50",

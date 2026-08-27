@@ -2,7 +2,7 @@ PYTHON ?= python3
 BENCHMARK_BOOTSTRAP := .benchmark-tools
 BENCHMARK_UV := $(BENCHMARK_BOOTSTRAP)/bin/uv
 
-.PHONY: accountability-contract-verify benchmark-bootstrap benchmark-live benchmark-reproduce canary-readiness-verify context-economics-verify dataset-verify evidence-reconciliation-verify external-reproduce final-evidence-verify hardening-dataset-verify hardening-policy-verify paired-analysis-verify paired-live-development paired-live-held-out paired-promotion-verify paired-reproduce reproduction-contract-verify successor-development-verify successor-live-development successor-live-sealed successor-reproduce successor-sealed-capture successor-sealed-verify
+.PHONY: accountability-contract-verify benchmark-bootstrap benchmark-live benchmark-reproduce canary-readiness-verify context-economics-verify dataset-verify evidence-reconciliation-verify external-reproduce final-evidence-verify hardening-dataset-verify hardening-policy-verify operational-drill-verify paired-analysis-verify paired-live-development paired-live-held-out paired-promotion-verify paired-reproduce reproduction-contract-verify successor-development-verify successor-live-development successor-live-sealed successor-reproduce successor-sealed-capture successor-sealed-verify
 
 accountability-contract-verify:
 	$(PYTHON) -m benchmarks.accountability.contract --check
@@ -39,16 +39,19 @@ successor-sealed-verify:
 	PYTHONPATH=src $(PYTHON) -m benchmarks.successor.sealed_score --check
 
 final-evidence-verify:
-	$(PYTHON) -m benchmarks.accountability.final_gate --check
+	PYTHONPATH=src $(PYTHON) -m benchmarks.accountability.final_gate --check
 
 evidence-reconciliation-verify:
 	$(PYTHON) -m benchmarks.accountability.reconciliation --check
+
+operational-drill-verify:
+	PYTHONPATH=src $(PYTHON) -m benchmarks.accountability.operational_drill --check
 
 reproduction-contract-verify:
 	$(PYTHON) scripts/reproduction_contract.py --check
 
 canary-readiness-verify:
-	$(PYTHON) -m benchmarks.accountability.canary_readiness --check
+	PYTHONPATH=src $(PYTHON) -m benchmarks.accountability.canary_readiness --check
 
 benchmark-bootstrap:
 	$(PYTHON) -m venv $(BENCHMARK_BOOTSTRAP)
@@ -136,6 +139,7 @@ external-reproduce: benchmark-bootstrap
 	$(MAKE) successor-development-verify
 	$(MAKE) successor-sealed-verify
 	$(MAKE) evidence-reconciliation-verify
+	$(MAKE) operational-drill-verify
 	$(MAKE) final-evidence-verify
 	$(MAKE) reproduction-contract-verify
 	$(MAKE) canary-readiness-verify

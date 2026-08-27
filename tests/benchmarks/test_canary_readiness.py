@@ -11,6 +11,7 @@ def test_saved_canary_readiness_is_fail_closed_on_real_external_gates() -> None:
     report = verify_canary_readiness(REPOSITORY_ROOT)
 
     assert report["runtime_controls_verified"] is True
+    assert report["local_preflight_verified"] is True
     assert report["traffic_percent"] == 5
     assert set(report["blocking_gates"]) == {
         "hosted_ci_verified",
