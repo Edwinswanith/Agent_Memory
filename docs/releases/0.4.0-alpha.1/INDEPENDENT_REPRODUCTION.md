@@ -29,7 +29,7 @@ benchmark, statistical report, sealed evidence manifest, and canary decision. It
 
 Expected evidence:
 
-- 512 tests pass; the documented Python-version warning-policy test and eight PostgreSQL integration
+- 519 tests pass; the documented Python-version warning-policy test and eight PostgreSQL integration
   tests may be skipped when `ACE_TEST_POSTGRES_DSN` is not supplied. Hosted CI must run all eight
   PostgreSQL tests against its PostgreSQL 16 service.
 - Held-out dataset SHA-256 is `096aeaf91625ed1f02fda5c5c2ef5b43c5c85c826c36ba19e0020bacf8940433`
@@ -46,8 +46,8 @@ Expected evidence:
 
 After completion, copy `ATTESTATION_TEMPLATE.json`, replace every placeholder, attach the terminal
 log, and sign the attestation or its SHA-256 using the engineer's normal verified identity. The
-maintainer must verify the signature and evidence-manifest hash before placing the completed file at
-`benchmarks/accountability/external-reproduction-attestation.json`. Do not
+maintainer must verify the signature and evidence-manifest hash before hash-binding the completed
+file in the external canary authorization bundle described in `CANARY_AUTHORIZATION.md`. Do not
 mark the reproduction complete if the engineer needed unpublished files, maintainer intervention,
 or a modified command.
 

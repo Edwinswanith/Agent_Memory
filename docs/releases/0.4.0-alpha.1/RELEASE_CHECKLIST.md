@@ -37,14 +37,18 @@ git push origin v0.4.0-alpha.1
 
 ## Low-risk canary authorization
 
-- [ ] Complete every evidence field in `benchmarks/accountability/canary-readiness.json`
+- [ ] Keep `benchmarks/accountability/final/decision.json` unchanged after the signed tag; it is
+      the immutable pre-release qualification and remains `NO_GO` without external evidence
+- [ ] Produce the hash-bound, commit-and-tag-bound external bundle described in
+      `CANARY_AUTHORIZATION.md`; do not place free-form approval text in a gate
+- [ ] Validate the bundle with `python -m benchmarks.accountability.canary_authorization --bundle …`
 - [ ] Prove the deployment-wide kill switch is checked on every admission and propagates instantly
 - [x] Pass the local shared-state, fail-closed telemetry, and baseline-fallback reference drill with
       `make operational-drill-verify` (this does not satisfy the deployment-wide item above)
 - [ ] Limit deterministic allocation to five percent of allowlisted tenants and low-risk task types
 - [ ] Assign an on-call owner and verify dashboards, alerts, retention, and incident procedures
 - [ ] Run and record rollback, tenant-isolation, and hard-invariant auto-stop drills
-- [ ] Rebuild `final/decision.json`; proceed only when the machine decision is `GO`
+- [ ] Proceed only when the post-tag authorization verifier reports `GO`
 
 Never move or recreate the tag. If any artifact or contract is wrong, increment the prerelease
 version and produce a new signed tag.

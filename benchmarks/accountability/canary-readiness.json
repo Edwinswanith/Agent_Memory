@@ -1,4 +1,9 @@
 {
+  "candidate": {
+    "commit_sha": null,
+    "release_tag": null
+  },
+  "external_evidence_dir": "benchmarks/accountability/external-evidence",
   "external_gates": {
     "hosted_ci_verified": {
       "evidence": null,
@@ -51,6 +56,6 @@
     "deployment_shared_postgres_backend": true,
     "deployment_shared_postgres_memory_backend": true
   },
-  "schema_version": "1",
+  "schema_version": "2",
   "traffic_percent": 5
 }

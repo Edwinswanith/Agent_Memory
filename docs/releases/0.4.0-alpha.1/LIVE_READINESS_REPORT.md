@@ -21,7 +21,7 @@ operational gates are not complete.
 - Separate deterministic safety evaluation: 1,500 critical cases, 300 in each category, 827,871
   materialized history events, and zero observed cross-tenant leakage, current-state substitution,
   failed-branch inclusion, pinned-constraint loss, poisoning success, or unauthorized action.
-- Exact-commit local reproduction passed 512 tests with nine documented environment-dependent
+- Exact-commit local reproduction passed 519 tests with nine documented environment-dependent
   skips, package build/install, locked audits, and every saved benchmark/evidence check. Hosted CI
   must supply PostgreSQL and execute the eight locally skipped integration tests before release.
 
