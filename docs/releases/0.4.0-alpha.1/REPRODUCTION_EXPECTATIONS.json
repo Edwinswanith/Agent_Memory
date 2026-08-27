@@ -5,6 +5,7 @@
     "benchmarks/accountability/canary-readiness.json": "d414e49a5ae165bcce19e4d3227590d291fd3b8f9fd42c4f7064f02912e1d66f",
     "benchmarks/accountability/final/decision.json": "4c6d1cd8fcf0ce98515dd4d1e1b9c129f716b4fb92c89f685305108cec4de4de",
     "benchmarks/market/uv.lock": "93acd1cf77accd817a90021bca8ba60dedcf3c9c3171cf91b4b001c7241dbab6",
+    "benchmarks/market/results/functional.json": "af698d052a899000284062d4a2a9904219355c1ae969d3c69961576b398f2686",
     "benchmarks/successor/promotion/decision.json": "ae78585427fc14878bbbb04d4e08bb69a8862212414df5c0606f86199679fbdc",
     "benchmarks/successor/results/sealed-capture-manifest.json": "7f4fbbdb2a241974b3ca3a95c0096adf34d3dbb844363744c478fad61463f6fd",
     "benchmarks/successor/results/sealed-evidence-manifest.json": "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e",

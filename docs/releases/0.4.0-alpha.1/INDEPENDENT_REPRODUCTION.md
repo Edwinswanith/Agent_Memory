@@ -31,7 +31,7 @@ Expected evidence:
 
 - 490 tests pass; the documented Python-version warning-policy test may be skipped
 - Held-out dataset SHA-256 is `096aeaf91625ed1f02fda5c5c2ef5b43c5c85c826c36ba19e0020bacf8940433`
-- Frozen market result SHA-256 is `beaeae7255112022acc331df3f47f7e214d4288ba1a3ddbaf3719ae721e710fe`
+- Frozen market result SHA-256 is `af698d052a899000284062d4a2a9904219355c1ae969d3c69961576b398f2686`
 - Paired reference contains 40 cases and 120 runs
 - Held-out analysis contains 160 cases and 480 runs
 - The sealed successor capture contains 120 cases and 360 runs with SHA-256
