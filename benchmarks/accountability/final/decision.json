@@ -1,9 +1,6 @@
 {
   "blocking_gates": [
-    "external_engineer_reproduction_missing",
-    "provider_cost_per_success_gate_not_demonstrated",
-    "statistically_defensible_value_gate_not_demonstrated",
-    "successor_sealed_paired_evidence_missing"
+    "external_engineer_reproduction_missing"
   ],
   "decision": "NO_GO",
   "eligible_for_live_canary": false,
@@ -12,6 +9,9 @@
     "current_regression_decision": "1bf23cf641dc432cde558e3295a770e6706d8b7415e1721452ed4b9df3a70a50",
     "provider_smoke": "88a847043b04d09c2e665798c649f383dd0161201984f650085f2bddd338ab50",
     "regression_manifest": "b30cdb301908a8b1fa92d10a5796fe6b7e852135a1fac78e52b519f3ff37c663",
+    "successor_analysis": "f04a9cd74e88fcf75dbd4354a9ea4a8e1acb5d684a42992ac51e204d6bd22555",
+    "successor_decision": "ae78585427fc14878bbbb04d4e08bb69a8862212414df5c0606f86199679fbdc",
+    "successor_evidence_manifest": "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e",
     "successor_policy": "3339d207c9d296b5c1d243efc99bb32d701a41f2d3ac01a2028ecdbf739d81fa",
     "successor_safety": "d9d4b8ed3450caacbb6baee7b32b05041e358a786ed84153cab5fed9eeb6c804"
   },
@@ -88,6 +88,20 @@
     }
   },
   "schema_version": "1",
+  "successor_evidence": {
+    "cases": 120,
+    "cost_per_success_ratio": 0.6362968735949162,
+    "evidence_decision": "GO",
+    "latency_p95_ratio": 0.9944555366606416,
+    "task_success": {
+      "agent_context_engine": 120,
+      "no_memory": 20,
+      "rolling_summary": 80
+    },
+    "task_success_absolute_gain": 0.333333,
+    "task_success_ci_low": 0.3333333333,
+    "temporal_accuracy": 1.0
+  },
   "successor_policy": {
     "alternative_gate": {
       "maximum_task_success_absolute_deficit": 0.01,

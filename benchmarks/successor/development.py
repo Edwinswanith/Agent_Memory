@@ -10,7 +10,7 @@ from typing import Any
 
 from benchmarks.paired.statistics import load_pricing_profile
 from benchmarks.successor.analysis import analyze_successor_result, render_successor_report
-from benchmarks.successor.capture import CaptureResult, CaptureRun
+from benchmarks.successor.capture import capture_result_from_payload
 from benchmarks.successor.config import load_successor_config, verify_successor_config
 from benchmarks.successor.dataset import load_runtime_cases
 from benchmarks.successor.live import _validated_capture_checkpoint
@@ -27,31 +27,6 @@ def _sha256_content(content: str) -> str:
 
 def _json_content(payload: dict[str, Any]) -> str:
     return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-
-
-def _capture_result(payload: dict[str, Any]) -> CaptureResult:
-    runs: list[CaptureRun] = []
-    tuple_fields = {
-        "context_evidence_ids",
-        "evidence_ids",
-        "pinned_constraints_present",
-    }
-    for raw in payload["runs"]:
-        converted = {
-            key: tuple(value) if key in tuple_fields else value for key, value in raw.items()
-        }
-        runs.append(CaptureRun(**converted))  # type: ignore[arg-type]
-    return CaptureResult(
-        schema_version=str(payload["schema_version"]),
-        split=str(payload["split"]),
-        provider=str(payload["provider"]),
-        configured_model=str(payload["configured_model"]),
-        model=str(payload["model"]),
-        toolset_id=str(payload["toolset_id"]),
-        config_sha256=str(payload["config_sha256"]),
-        runtime_dataset_sha256=str(payload["runtime_dataset_sha256"]),
-        runs=tuple(runs),
-    )
 
 
 def _development_contents(
@@ -85,7 +60,7 @@ def _development_contents(
     ):
         raise SuccessorDevelopmentViolation("development runtime dataset drifted")
     cases = load_runtime_cases(repository_root, split="development")
-    capture = _capture_result(capture_payload)
+    capture = capture_result_from_payload(capture_payload)
     oracles = load_scoring_oracles(repository_root, split="development")
     scored = score_capture(capture, cases=cases, oracles=oracles)
     capture_content = _json_content(capture_payload)

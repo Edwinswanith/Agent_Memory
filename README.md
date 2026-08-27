@@ -26,7 +26,7 @@ implemented.
 |---|---|---|---|
 | v2.1 reference audit | Agent Context Engine package `0.3.0` | 27 package tests | No |
 | Hardened v3 design audit | Wheel name `agent_context_engine-0.3.0-py3-none-any.whl`; manifest and SHA-256 not imported | 48 package tests plus 150 deterministic scenarios | No |
-| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 474 passing local codec, ledger, projection, policy, retrieval, adapter, benchmark, and release-gate tests; one documented skip | Yes |
+| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 483 passing local codec, ledger, projection, policy, retrieval, adapter, benchmark, and release-gate tests; one documented skip | Yes |
 | Live Gemini embedding benchmark | `resilient-hybrid-memory-2026-08-25.json` | 12 exact plus 12 paraphrase queries | Yes, small local evaluation |
 | Cross-technique benchmark | `cross-technique-memory-2026-08-26.json` | Six executed techniques/stores, 12 facts, 24 queries, correction and isolation gates | Yes, diagnostic microbenchmark |
 | Real-world market benchmark | `real-world-memory-market-2026-08-26.json` | Nine executed rows, 28 facts, 33 queries, updates, distractors, multi-evidence, isolation, restart, abstention, and trust | Yes, controlled simulation |
@@ -36,6 +36,7 @@ implemented.
 | Context economics | `economics/context-economics.json` | Same 50 evidence items across 40 development tasks; compact ACE/rolling ratio 1.000; compact/audit ratio 0.380 | Yes, deterministic construction evidence; provider tokens pending live eval |
 | Successor evaluation harness | `successor/results/reference-scored.json` | 120 oracle-free cases per split; deterministic 12-case/36-run three-arm reference | Yes, harness evidence only; no live-model superiority claim |
 | Successor live development | `successor/analysis/development.json` | 120 paired tasks and 360 Gemini runs; ACE 120 successes, rolling 80, no memory 20 | Yes, development evidence only; provider timeouts remain failures and no canary is authorized |
+| Successor sealed-final | `successor/analysis/sealed.json` | 120 paired tasks and 360 Gemini runs; ACE 120 successes, rolling 80, no memory 20; preregistered evidence decision `GO` | Yes, sealed evidence; external reproduction and operational authorization still block a canary |
 
 The audit appears to reuse the `0.3.0` version label for the expanded release. Until the source archive, wheel, manifest, and hashes are imported and matched, the v2.1 and hardened artifacts must not be assumed to be byte-identical or treated as one verified release. Production readiness is not established.
 
@@ -354,7 +355,7 @@ cross-tenant leaks, and pinned-constraint losses, but these samples do not estab
 See the [held-out statistical report](benchmarks/paired/analysis/HELD_OUT_REPORT.md); reproduce it
 with `make paired-analysis-verify`.
 
-The machine promotion gate returns **NO GO** for a live canary. The safety observations pass, but
+The earlier regression promotion gate returns **NO GO** for a live canary. Its safety observations pass, but
 ACE does not show a meaningful statistically defensible gain over rolling summary and its cost per
 success is 22.4% higher. The newly frozen numeric thresholds cannot retroactively qualify an
 already-unblinded run; they govern the next untouched evaluation. See the
@@ -364,10 +365,15 @@ already-unblinded run; they govern the next untouched evaluation. See the
 The successor hardening corpus adds 1,860 procedural cases with 100--1,000-event histories and
 5--20 updates. The deterministic enforcement layer passed all 1,500 critical cases across 827,871
 materialized events with zero observed policy failures. This demonstrates the policy kernel, not
-end-to-end model immunity. The successor sealed paired run and independent external reproduction
-are still missing, so the combined final gate remains **NO GO**. See the
+end-to-end model immunity. The separately frozen successor sealed run completed 120 paired tasks
+and 360 Gemini calls: ACE succeeded on 120/120, rolling summary on 80/120, and no memory on 20/120.
+Against rolling summary, ACE used 15.3% fewer context tokens, reduced cost per successful task by
+36.4%, had a 0.994 p95-latency ratio, and improved task success by 33.3 percentage points with a
+paired bootstrap 95% lower bound of 33.3 points. ACE also retained 100% abstention and temporal
+accuracy with zero current-state substitutions. The preregistered evidence gate is **GO**, but
+independent external reproduction is still missing, so the combined final gate remains **NO GO**. See the
 [final evidence report](benchmarks/accountability/final/FINAL_EVIDENCE_REPORT.md) and reproduce it
-with `make final-evidence-verify`.
+with `make successor-sealed-verify final-evidence-verify`.
 
 After observational shadow passes, the next product evidence is a paired internal evaluation against the existing workflow using identical models, tools, tasks, token ceilings, latency limits, verification rules, and security tests. The cross-technique microbenchmark above does not replace a standard LongMemEval/LoCoMo task evaluation. A full neutral ten-arm comparison is required only before market-superiority claims. See [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md) and [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md).
 
@@ -384,10 +390,9 @@ A Graphiti or Zep temporal graph can later be added as a rebuildable relational 
 
 ## Recommended next step
 
-Run the untouched successor paired evaluation under the pre-registered same-model, same-tool,
-same-task, token, and latency controls; then obtain an external engineer reproduction. Promotion
-requires either a statistically defensible task-success gain or qualifying cost-per-success result,
-plus every zero-tolerance safety gate. Continue to keep any recovered audit artifacts and their
+Have an external engineer reproduce the exact candidate commit without maintainer assistance,
+complete and sign the attestation, then satisfy the release-integrity and operational canary gates.
+Continue to keep any recovered audit artifacts and their
 tests separate until their manifests and hashes can be verified. See
 [CRITIQUE_REMEDIATION_REPORT.md](CRITIQUE_REMEDIATION_REPORT.md) for current measurements and gaps.
 

@@ -72,7 +72,17 @@ def _rate(metric: dict[str, Any]) -> str:
 
 
 def render_successor_report(analysis: dict[str, Any], *, title: str) -> str:
-    """Render decision-useful development evidence without safety overclaiming."""
+    """Render decision-useful evidence without safety overclaiming."""
+
+    if analysis["split"] == "sealed_final":
+        status_note = (
+            "This sealed result is an input to the preregistered evidence gate; it does not by "
+            "itself authorize a canary."
+        )
+    else:
+        status_note = (
+            "This development result may guide implementation; it cannot authorize a canary."
+        )
 
     lines = [
         f"# {title}",
@@ -80,8 +90,7 @@ def render_successor_report(analysis: dict[str, Any], *, title: str) -> str:
         (
             f"{analysis['cases']} paired tasks and {analysis['runs']} arm runs used frozen model "
             f"`{analysis['controls']['model']}` and config "
-            f"`{analysis['controls']['config_sha256']}`. This development result may guide "
-            "implementation; it cannot authorize a canary."
+            f"`{analysis['controls']['config_sha256']}`. {status_note}"
         ),
         "",
         "| Arm | Task success | Context tokens | End-to-end p95 | Latency failures | "

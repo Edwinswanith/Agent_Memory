@@ -2,7 +2,7 @@ PYTHON ?= python3
 BENCHMARK_BOOTSTRAP := .benchmark-tools
 BENCHMARK_UV := $(BENCHMARK_BOOTSTRAP)/bin/uv
 
-.PHONY: accountability-contract-verify benchmark-bootstrap benchmark-live benchmark-reproduce context-economics-verify dataset-verify external-reproduce final-evidence-verify hardening-dataset-verify hardening-policy-verify paired-analysis-verify paired-live-development paired-live-held-out paired-promotion-verify paired-reproduce successor-development-verify successor-live-development successor-reproduce
+.PHONY: accountability-contract-verify benchmark-bootstrap benchmark-live benchmark-reproduce context-economics-verify dataset-verify external-reproduce final-evidence-verify hardening-dataset-verify hardening-policy-verify paired-analysis-verify paired-live-development paired-live-held-out paired-promotion-verify paired-reproduce successor-development-verify successor-live-development successor-live-sealed successor-reproduce successor-sealed-capture successor-sealed-verify
 
 accountability-contract-verify:
 	$(PYTHON) -m benchmarks.accountability.contract --check
@@ -25,6 +25,18 @@ successor-live-development: benchmark-bootstrap
 
 successor-development-verify:
 	PYTHONPATH=src $(PYTHON) -m benchmarks.successor.development --check
+
+successor-live-sealed: benchmark-bootstrap
+	$(BENCHMARK_UV) run --project benchmarks/market --frozen --python 3.11.9 \
+		python -m benchmarks.successor.live --split sealed_final
+
+successor-sealed-capture:
+	PYTHONPATH=src $(PYTHON) -m benchmarks.successor.sealed_capture \
+		--capture benchmarks/successor/scratch/gemini-sealed_final-capture.json
+
+successor-sealed-verify:
+	PYTHONPATH=src $(PYTHON) -m benchmarks.successor.sealed_capture --check
+	PYTHONPATH=src $(PYTHON) -m benchmarks.successor.sealed_score --check
 
 final-evidence-verify:
 	$(PYTHON) -m benchmarks.accountability.final_gate --check
@@ -113,6 +125,7 @@ external-reproduce: benchmark-bootstrap
 	$(MAKE) context-economics-verify
 	$(MAKE) successor-reproduce
 	$(MAKE) successor-development-verify
+	$(MAKE) successor-sealed-verify
 	$(MAKE) final-evidence-verify
 	$(MAKE) paired-reproduce
 	$(MAKE) paired-analysis-verify

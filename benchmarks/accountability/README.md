@@ -16,12 +16,17 @@ This directory separates published regression evidence from the next promotion e
   cases through the trusted evidence and action policy. It records aggregate zero-tolerance
   failures and a digest of every per-case outcome without exposing outcomes to the runtime.
 - `final/` contains the reproduced machine decision and concise final evidence report. The
-  provider smoke is connectivity-only; it cannot satisfy statistical promotion gates.
+  provider smoke is connectivity-only; it cannot satisfy statistical promotion gates. The sealed
+  successor value gate passes, but the final decision stays fail-closed until an independent
+  engineer supplies a valid reproduction attestation.
 - `../successor/` contains the frozen compact three-arm successor harness. Runtime capture and
   scorer-only oracles are separate, each split contains 120 general tasks with 100--1,000-event
   histories, and the checked-in reference is deterministic harness evidence rather than a live
-  performance claim. Its development capture contains 360 real Gemini calls and is scored only
-  after capture; development outcomes may guide fixes but cannot authorize a canary.
+  performance claim. Its development and sealed-final captures each contain 360 real Gemini calls.
+  The sealed capture was hash-published before scorer access, then deterministically rescored and
+  evaluated against the preregistered policy. The evidence decision is `GO`; it does not itself
+  authorize a live canary.
 
 Run `make accountability-contract-verify hardening-dataset-verify hardening-policy-verify
-successor-reproduce` before changing the engine or evaluation harness.
+successor-reproduce successor-sealed-verify final-evidence-verify` before changing the engine or
+evaluation harness.

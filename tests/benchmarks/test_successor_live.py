@@ -51,6 +51,7 @@ def test_successor_live_capture_checkpoints_oracle_free_three_arm_blocks(
 
     assert payload["complete"] is True
     assert payload["expected_cases"] == 1
+    assert payload["task_block_attempts"] == 1
     assert len(payload["runs"]) == 3
     assert {run["arm"] for run in payload["runs"]} == {
         "no_memory",

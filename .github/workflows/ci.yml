@@ -120,6 +120,9 @@ jobs:
       - name: Reproduce successor development analysis
         run: make successor-development-verify
 
+      - name: Verify sealed successor evidence and promotion gate
+        run: make successor-sealed-verify
+
       - name: Reproduce final evidence decision
         run: make final-evidence-verify
 

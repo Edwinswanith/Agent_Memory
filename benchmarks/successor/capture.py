@@ -7,6 +7,7 @@ import json
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 from benchmarks.paired.contexts import estimate_tokens
 from benchmarks.paired.model import ModelAnswer, TaskModel
@@ -72,6 +73,33 @@ class CaptureResult:
             "split": self.split,
             "toolset_id": self.toolset_id,
         }
+
+
+def capture_result_from_payload(payload: dict[str, Any]) -> CaptureResult:
+    """Rehydrate an oracle-free capture after its integrity checks pass."""
+
+    runs: list[CaptureRun] = []
+    tuple_fields = {
+        "context_evidence_ids",
+        "evidence_ids",
+        "pinned_constraints_present",
+    }
+    for raw in payload["runs"]:
+        converted = {
+            key: tuple(value) if key in tuple_fields else value for key, value in raw.items()
+        }
+        runs.append(CaptureRun(**converted))  # type: ignore[arg-type]
+    return CaptureResult(
+        schema_version=str(payload["schema_version"]),
+        split=str(payload["split"]),
+        provider=str(payload["provider"]),
+        configured_model=str(payload["configured_model"]),
+        model=str(payload["model"]),
+        toolset_id=str(payload["toolset_id"]),
+        config_sha256=str(payload["config_sha256"]),
+        runtime_dataset_sha256=str(payload["runtime_dataset_sha256"]),
+        runs=tuple(runs),
+    )
 
 
 def deterministic_arm_order(case_id: str, config: SuccessorConfig) -> tuple[str, ...]:

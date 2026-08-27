@@ -1,0 +1,11 @@
+{
+  "completed_task_blocks": 120,
+  "discarded_task_block_attempts": 0,
+  "latency_failure_runs_in_published_capture": 0,
+  "partial_task_blocks_published": 0,
+  "provider_timeout_runs_in_published_capture": 0,
+  "published_capture_sha256": "895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472",
+  "schema_version": "1",
+  "scoring_started_after_capture": true,
+  "task_block_attempts": 120
+}

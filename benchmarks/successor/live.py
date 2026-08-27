@@ -172,6 +172,7 @@ def run_live_capture(
         "toolset_id": config.paired.toolset_id,
     }
     existing_runs: list[dict[str, Any]] = []
+    task_block_attempts = 0
     if output.is_file():
         existing = json.loads(output.read_text(encoding="utf-8"))
         existing_runs = _validated_capture_checkpoint(existing, split=split)
@@ -180,6 +181,14 @@ def run_live_capture(
                 raise SuccessorLiveViolation(f"capture checkpoint {key} drifted")
         if existing.get("expected_cases") != len(cases):
             raise SuccessorLiveViolation("capture checkpoint task selection drifted")
+        raw_attempts = existing.get("task_block_attempts", len(existing_runs) // 3)
+        if (
+            not isinstance(raw_attempts, int)
+            or isinstance(raw_attempts, bool)
+            or raw_attempts < len(existing_runs) // 3
+        ):
+            raise SuccessorLiveViolation("capture checkpoint task attempt count is invalid")
+        task_block_attempts = raw_attempts
     completed = {str(run["case_id"]) for run in existing_runs}
     if model is None:
         key = read_gemini_api_key(repository_root / ".env", os.environ)
@@ -187,6 +196,15 @@ def run_live_capture(
     for case in cases:
         if case.case_id in completed:
             continue
+        task_block_attempts += 1
+        _write_checkpoint(
+            output,
+            split=split,
+            expected_cases=len(cases),
+            complete=False,
+            metadata={**expected_metadata, "task_block_attempts": task_block_attempts},
+            runs=existing_runs,
+        )
         with tempfile.TemporaryDirectory(
             prefix=f"{case.case_id}-",
             dir=state_root,
@@ -206,7 +224,7 @@ def run_live_capture(
             split=split,
             expected_cases=len(cases),
             complete=False,
-            metadata=expected_metadata,
+            metadata={**expected_metadata, "task_block_attempts": task_block_attempts},
             runs=existing_runs,
         )
         print(f"successor live progress: {len(existing_runs) // 3}/{len(cases)}")
@@ -215,7 +233,7 @@ def run_live_capture(
         split=split,
         expected_cases=len(cases),
         complete=len(existing_runs) == len(cases) * 3,
-        metadata=expected_metadata,
+        metadata={**expected_metadata, "task_block_attempts": task_block_attempts},
         runs=existing_runs,
     )
     return output

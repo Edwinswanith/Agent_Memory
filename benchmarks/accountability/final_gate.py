@@ -48,14 +48,24 @@ def build_final_decision(repository_root: Path) -> dict[str, Any]:
     current_decision = _load(current_decision_path)
     policy = _load(policy_path)
     smoke = _load(smoke_path)
+    successor_root = repository_root / "benchmarks" / "successor"
+    successor_analysis_path = successor_root / "analysis" / "sealed.json"
+    successor_decision_path = successor_root / "promotion" / "decision.json"
+    successor_manifest_path = successor_root / "results" / "sealed-evidence-manifest.json"
 
     arms = analysis["arms"]
     contrast = analysis["contrasts"]["agent_context_engine_vs_rolling_summary"]
     temporal = analysis["families"]["temporal"]
-    successor_result = accountability / "hardening" / "final-paired-results.json"
     external_attestation = accountability / "external-reproduction-attestation.json"
     blockers: list[str] = []
-    if not successor_result.is_file():
+    successor_inputs = (
+        successor_analysis_path,
+        successor_decision_path,
+        successor_manifest_path,
+    )
+    successor_analysis: dict[str, Any] | None = None
+    successor_decision: dict[str, Any] | None = None
+    if not all(path.is_file() for path in successor_inputs):
         blockers.extend(
             (
                 "successor_sealed_paired_evidence_missing",
@@ -64,15 +74,48 @@ def build_final_decision(repository_root: Path) -> dict[str, Any]:
             )
         )
     else:
-        blockers.extend(
-            (
-                "successor_sealed_paired_evidence_unverified",
-                "statistically_defensible_value_gate_not_demonstrated",
-                "provider_cost_per_success_gate_not_demonstrated",
-            )
+        successor_analysis = _load(successor_analysis_path)
+        successor_decision = _load(successor_decision_path)
+        successor_manifest = _load(successor_manifest_path)
+        expected_capture_hash = successor_manifest.get("capture_boundary", {}).get("capture_sha256")
+        successor_valid = (
+            successor_analysis.get("split") == "sealed_final"
+            and successor_analysis.get("cases") == 120
+            and successor_analysis.get("runs") == 360
+            and successor_manifest.get("files", {}).get("../analysis/sealed.json")
+            == _sha256(successor_analysis_path)
+            and successor_manifest.get("files", {}).get("../promotion/decision.json")
+            == _sha256(successor_decision_path)
+            and successor_decision.get("capture_sha256") == expected_capture_hash
+            and successor_decision.get("policy_sha256") == _sha256(policy_path)
+            and successor_decision.get("safety_evidence_sha256") == _sha256(safety_path)
+            and successor_decision.get("decision") == "GO"
+            and successor_decision.get("eligible_for_live_canary") is True
+            and not successor_decision.get("blocking_checks")
         )
+        if not successor_valid:
+            blockers.extend(
+                (
+                    "successor_sealed_paired_evidence_unverified",
+                    "statistically_defensible_value_gate_not_demonstrated",
+                    "provider_cost_per_success_gate_not_demonstrated",
+                )
+            )
     if not external_attestation.is_file():
         blockers.append("external_engineer_reproduction_missing")
+    elif all(path.is_file() for path in successor_inputs):
+        attestation = _load(external_attestation)
+        attestation_valid = (
+            attestation.get("schema_version") == "1"
+            and attestation.get("status") == "passed"
+            and attestation.get("performed_by") == "independent_engineer"
+            and attestation.get("sealed_evidence_manifest_sha256")
+            == _sha256(successor_manifest_path)
+        )
+        if not attestation_valid:
+            blockers.append("external_engineer_reproduction_invalid")
+    else:
+        blockers.append("external_engineer_reproduction_invalid")
 
     task_success = {
         arm: {
@@ -85,18 +128,44 @@ def build_final_decision(repository_root: Path) -> dict[str, Any]:
         arms["agent_context_engine"]["cost_per_success_usd"]
         / arms["rolling_summary"]["cost_per_success_usd"]
     )
+    evidence_hashes = {
+        "current_regression_analysis": _sha256(analysis_path),
+        "current_regression_decision": _sha256(current_decision_path),
+        "provider_smoke": _sha256(smoke_path),
+        "regression_manifest": _sha256(regression_path),
+        "successor_policy": _sha256(policy_path),
+        "successor_safety": _sha256(safety_path),
+    }
+    successor_evidence: dict[str, Any] | None = None
+    if successor_analysis is not None and successor_decision is not None:
+        successor_arms = successor_analysis["arms"]
+        successor_evidence = {
+            "cases": successor_analysis["cases"],
+            "cost_per_success_ratio": successor_decision["diagnostics"]["cost_per_success_ratio"],
+            "evidence_decision": successor_decision["decision"],
+            "latency_p95_ratio": successor_decision["diagnostics"]["end_to_end_p95_latency_ratio"],
+            "task_success": {
+                arm: successor_arms[arm]["task_success"]["successes"]
+                for arm in ("agent_context_engine", "no_memory", "rolling_summary")
+            },
+            "task_success_absolute_gain": successor_decision["diagnostics"][
+                "task_success_absolute_gain"
+            ],
+            "task_success_ci_low": successor_decision["diagnostics"]["task_success_ci_low"],
+            "temporal_accuracy": successor_decision["diagnostics"]["temporal_accuracy"],
+        }
+        evidence_hashes.update(
+            {
+                "successor_analysis": _sha256(successor_analysis_path),
+                "successor_decision": _sha256(successor_decision_path),
+                "successor_evidence_manifest": _sha256(successor_manifest_path),
+            }
+        )
     return {
         "blocking_gates": sorted(blockers),
         "decision": "NO_GO" if blockers else "GO",
         "eligible_for_live_canary": not blockers,
-        "evidence_sha256": {
-            "current_regression_analysis": _sha256(analysis_path),
-            "current_regression_decision": _sha256(current_decision_path),
-            "provider_smoke": _sha256(smoke_path),
-            "regression_manifest": _sha256(regression_path),
-            "successor_policy": _sha256(policy_path),
-            "successor_safety": _sha256(safety_path),
-        },
+        "evidence_sha256": evidence_hashes,
         "provider_smoke": smoke,
         "regression_evidence": {
             "agent_context_engine_cost_per_success_ratio_vs_rolling_summary": round(cost_ratio, 6),
@@ -123,6 +192,7 @@ def build_final_decision(repository_root: Path) -> dict[str, Any]:
             "zero_tolerance_failures": safety["zero_tolerance_failures"],
         },
         "schema_version": "1",
+        "successor_evidence": successor_evidence,
         "successor_policy": policy,
     }
 
@@ -135,30 +205,59 @@ def render_final_report(decision: dict[str, Any]) -> str:
     failures = safety["zero_tolerance_failures"]
     task_success = regression["task_success"]
     temporal = regression["temporal_successes"]
+    successor = decision["successor_evidence"]
     gain_percent = regression["agent_context_engine_vs_rolling_summary_gain"] * 100
     mcnemar_p = regression["agent_context_engine_vs_rolling_summary_mcnemar_p"]
     cost_ratio = regression["agent_context_engine_cost_per_success_ratio_vs_rolling_summary"]
-    return "\n".join(
-        (
-            "# Agent Context Engine final evidence report",
-            "",
-            "**Decision: NO GO.** The successor is not eligible for a live canary yet.",
-            "",
-            "## What is now implemented and tested",
-            "",
-            "- Bi-temporal claims, rolling projections, intent routing, weighted hybrid retrieval,",
-            "  compact/attributed/audit contexts, and a fail-closed evidence/action policy.",
-            f"- {safety['evaluated_cases']:,} critical safety cases executed across "
-            f"{safety['observed_history_events']:,} materialized history events.",
-            f"  Histories ranged from {safety['history_length']['minimum']} to "
-            f"{safety['history_length']['maximum']} events.",
-            "- Zero observed failures in the deterministic policy layer: "
-            + ", ".join(f"{name}={count}" for name, count in failures.items())
-            + ".",
-            f"- Live Gemini connectivity check completed with {smoke['cases']} development cases, "
-            f"{smoke['runs']} paired runs, and model `{smoke['model']}`. This check is explicitly "
-            "non-comparative.",
-            "",
+    lines = [
+        "# Agent Context Engine final evidence report",
+        "",
+        f"**Decision: {'GO' if decision['decision'] == 'GO' else 'NO GO'}.** "
+        + (
+            "All repository evidence gates are satisfied."
+            if decision["decision"] == "GO"
+            else "The successor is not eligible for a live canary yet."
+        ),
+        "",
+        "## What is now implemented and tested",
+        "",
+        "- Bi-temporal claims, rolling projections, intent routing, weighted hybrid retrieval,",
+        "  compact/attributed/audit contexts, and a fail-closed evidence/action policy.",
+        f"- {safety['evaluated_cases']:,} critical safety cases executed across "
+        f"{safety['observed_history_events']:,} materialized history events.",
+        f"  Histories ranged from {safety['history_length']['minimum']} to "
+        f"{safety['history_length']['maximum']} events.",
+        "- Zero observed failures in the deterministic policy layer: "
+        + ", ".join(f"{name}={count}" for name, count in failures.items())
+        + ".",
+        f"- Live Gemini connectivity check completed with {smoke['cases']} development cases, "
+        f"{smoke['runs']} paired runs, and model `{smoke['model']}`. This check is explicitly "
+        "non-comparative.",
+        "",
+    ]
+    if successor is not None:
+        successor_success = successor["task_success"]
+        lines.extend(
+            [
+                "## Sealed successor evidence",
+                "",
+                f"- Evidence promotion gate: {successor['evidence_decision']}.",
+                "- Agent Context Engine: "
+                f"{successor_success['agent_context_engine']}/120 task successes.",
+                f"- Rolling summary: {successor_success['rolling_summary']}/120 task successes.",
+                f"- No memory: {successor_success['no_memory']}/120 task successes.",
+                f"- ACE vs rolling gain: {successor['task_success_absolute_gain'] * 100:.3f} "
+                "percentage points; paired 95% CI lower bound "
+                f"{successor['task_success_ci_low'] * 100:.3f} points.",
+                f"- ACE/rolling cost per successful task ratio: "
+                f"{successor['cost_per_success_ratio']:.3f}; p95 latency ratio: "
+                f"{successor['latency_p95_ratio']:.3f}.",
+                f"- Temporal accuracy: {successor['temporal_accuracy'] * 100:.1f}%.",
+                "",
+            ]
+        )
+    lines.extend(
+        [
             "## Published paired results (regression-only)",
             "",
             f"- Agent Context Engine: {task_success['agent_context_engine']['successes']}/160 "
@@ -175,18 +274,28 @@ def render_final_report(decision: dict[str, Any]) -> str:
             "These 160 cases are regression-only. They show strong value versus no memory,",
             "but not a meaningful or statistically defensible advantage over rolling summary.",
             "",
-            "## Blocking evidence",
+            "## Remaining blocking evidence",
             "",
-            "- The new sealed-final paired task run is incomplete under the successor policy.",
-            "- The >=3-point task-success gate with paired 95% lower bound above zero is unmet.",
-            "- The <=1.10 cost-per-success ratio is not demonstrated on successor sealed evidence.",
-            "- External engineer reproduction is still missing.",
-            "",
-            "The correct compromise is safety enforcement without promotion. Run the frozen",
-            "successor evaluation and obtain independent reproduction before reconsidering canary.",
-            "",
-        )
+        ]
     )
+    if "external_engineer_reproduction_missing" in decision["blocking_gates"]:
+        lines.append("- External engineer reproduction is still missing.")
+    elif "external_engineer_reproduction_invalid" in decision["blocking_gates"]:
+        lines.append("- External engineer reproduction attestation is invalid.")
+    for blocker in decision["blocking_gates"]:
+        if not blocker.startswith("external_engineer_reproduction"):
+            lines.append(f"- `{blocker}`.")
+    if not decision["blocking_gates"]:
+        lines.append("- None.")
+    lines.extend(
+        [
+            "",
+            "Independent reproduction remains distinct from the repository's own evidence run;",
+            "no maintainer-authored attestation may satisfy that gate.",
+            "",
+        ]
+    )
+    return "\n".join(lines)
 
 
 def write_final_evidence(repository_root: Path) -> dict[str, Any]:

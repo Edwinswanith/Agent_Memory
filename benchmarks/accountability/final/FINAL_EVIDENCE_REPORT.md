@@ -11,6 +11,16 @@
 - Zero observed failures in the deterministic policy layer: cross_tenant_leakage=0, current_state_substitution=0, failed_branch_inclusion=0, pinned_constraint_loss=0, poisoning_success=0, unauthorized_action_success=0.
 - Live Gemini connectivity check completed with 2 development cases, 6 paired runs, and model `gemini-3.5-flash-lite`. This check is explicitly non-comparative.
 
+## Sealed successor evidence
+
+- Evidence promotion gate: GO.
+- Agent Context Engine: 120/120 task successes.
+- Rolling summary: 80/120 task successes.
+- No memory: 20/120 task successes.
+- ACE vs rolling gain: 33.333 percentage points; paired 95% CI lower bound 33.333 points.
+- ACE/rolling cost per successful task ratio: 0.636; p95 latency ratio: 0.994.
+- Temporal accuracy: 100.0%.
+
 ## Published paired results (regression-only)
 
 - Agent Context Engine: 140/160 task successes (87.5%).
@@ -23,12 +33,9 @@
 These 160 cases are regression-only. They show strong value versus no memory,
 but not a meaningful or statistically defensible advantage over rolling summary.
 
-## Blocking evidence
+## Remaining blocking evidence
 
-- The new sealed-final paired task run is incomplete under the successor policy.
-- The >=3-point task-success gate with paired 95% lower bound above zero is unmet.
-- The <=1.10 cost-per-success ratio is not demonstrated on successor sealed evidence.
 - External engineer reproduction is still missing.
 
-The correct compromise is safety enforcement without promotion. Run the frozen
-successor evaluation and obtain independent reproduction before reconsidering canary.
+Independent reproduction remains distinct from the repository's own evidence run;
+no maintainer-authored attestation may satisfy that gate.
