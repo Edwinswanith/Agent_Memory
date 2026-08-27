@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ from scripts.release_contract import (
     expected_tag,
     validate_repository_contract,
 )
+from scripts.reproduction_contract import verify_reproduction_contract
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -67,3 +69,29 @@ def test_release_runner_pins_trusted_signing_identity() -> None:
     assert '"$actual_fingerprint" != "$expected_fingerprint"' in workflow
     assert "gpg --batch --import" in workflow
     assert "git verify-tag" in workflow
+
+
+def test_independent_reproduction_contract_binds_sealed_evidence() -> None:
+    report = verify_reproduction_contract(REPOSITORY_ROOT)
+    template = json.loads(
+        (
+            REPOSITORY_ROOT / "docs" / "releases" / "0.4.0-alpha.1" / "ATTESTATION_TEMPLATE.json"
+        ).read_text(encoding="utf-8")
+    )
+    guide = (
+        REPOSITORY_ROOT / "docs" / "releases" / "0.4.0-alpha.1" / "INDEPENDENT_REPRODUCTION.md"
+    ).read_text(encoding="utf-8")
+
+    assert report["status"] == "verified"
+    assert report["passing_tests"] == 486
+    assert report["successor_decision"] == "GO"
+    assert report["capture_sha256"] == (
+        "895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472"
+    )
+    assert template["schema_version"] == "1"
+    assert template["performed_by"] == "independent_engineer"
+    assert template["sealed_evidence_manifest_sha256"] == (
+        "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e"
+    )
+    assert "486 tests pass" in guide
+    assert "successor evidence decision reproduces as `GO`" in guide

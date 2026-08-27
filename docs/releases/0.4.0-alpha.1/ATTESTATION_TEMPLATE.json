@@ -1,5 +1,4 @@
 {
-  "attestation_version": "1",
   "candidate_commit_sha": "<FULL_COMMIT_SHA>",
   "candidate_tree_sha": "<FULL_TREE_SHA>",
   "engineer_identity": "<NAME_AND_VERIFIED_CONTACT>",
@@ -8,16 +7,25 @@
     "operating_system": "<OS_AND_VERSION>",
     "python_runtime": "<PYTHON_VERSION>"
   },
-  "independent": true,
   "maintainer_assistance_required": false,
   "observed_result": {
-    "canary_decision": "NO_GO",
-    "held_out_cases": 160,
-    "held_out_runs": 480,
-    "passing_tests": 345
+    "documented_skips": 1,
+    "final_decision_before_attestation": "NO_GO",
+    "passing_tests": 486,
+    "sealed_cases": 120,
+    "sealed_runs": 360,
+    "successor_evidence_decision": "GO"
   },
+  "performed_by": "independent_engineer",
   "reproduction_command": "make external-reproduce",
-  "status": "<PASS_OR_FAIL>",
+  "schema_version": "1",
+  "sealed_evidence_manifest_sha256": "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e",
+  "signature": {
+    "artifact": "<DETACHED_SIGNATURE_PATH_OR_VERIFIED_COMMIT_URL>",
+    "identity": "<VERIFIED_SIGNING_IDENTITY>",
+    "verification_method": "<GPG_SSH_OR_HOST_VERIFIED>"
+  },
+  "status": "<PASSED_OR_FAILED>",
   "terminal_log_sha256": "<SHA256>",
   "timestamp_utc": "<RFC3339>",
   "unexpected_differences": []

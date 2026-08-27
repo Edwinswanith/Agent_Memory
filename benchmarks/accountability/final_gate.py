@@ -9,6 +9,11 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from benchmarks.accountability.external_reproduction import (
+    ExternalReproductionViolation,
+    validate_external_attestation,
+)
+
 
 class FinalEvidenceViolation(ValueError):
     """Raised when saved final evidence differs from its source artifacts."""
@@ -104,15 +109,9 @@ def build_final_decision(repository_root: Path) -> dict[str, Any]:
     if not external_attestation.is_file():
         blockers.append("external_engineer_reproduction_missing")
     elif all(path.is_file() for path in successor_inputs):
-        attestation = _load(external_attestation)
-        attestation_valid = (
-            attestation.get("schema_version") == "1"
-            and attestation.get("status") == "passed"
-            and attestation.get("performed_by") == "independent_engineer"
-            and attestation.get("sealed_evidence_manifest_sha256")
-            == _sha256(successor_manifest_path)
-        )
-        if not attestation_valid:
+        try:
+            validate_external_attestation(repository_root, external_attestation)
+        except ExternalReproductionViolation:
             blockers.append("external_engineer_reproduction_invalid")
     else:
         blockers.append("external_engineer_reproduction_invalid")

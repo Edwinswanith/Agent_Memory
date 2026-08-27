@@ -126,6 +126,9 @@ jobs:
       - name: Reproduce final evidence decision
         run: make final-evidence-verify
 
+      - name: Verify independent reproduction handoff
+        run: make reproduction-contract-verify
+
       - name: Reproduce frozen paired analysis
         run: make paired-analysis-verify
 
