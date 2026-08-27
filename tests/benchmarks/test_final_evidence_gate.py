@@ -23,7 +23,16 @@ def test_final_gate_accepts_successor_value_evidence_but_requires_external_repro
     assert decision["eligible_for_live_canary"] is False
     assert decision["safety"]["policy_gates_passed"] is True
     assert decision["safety"]["evaluated_cases"] == 1_500
-    assert decision["blocking_gates"] == ["external_engineer_reproduction_missing"]
+    assert set(decision["blocking_gates"]) == {
+        "external_engineer_reproduction_missing",
+        "hosted_ci_verified",
+        "main_branch_protected",
+        "observability_ready",
+        "on_call_owner_assigned",
+        "retention_approved",
+        "rollback_drill_passed",
+        "signed_release_verified",
+    }
     assert decision["successor_evidence"]["evidence_decision"] == "GO"
     assert decision["successor_evidence"]["cases"] == 120
     assert decision["successor_evidence"]["task_success"] == {
@@ -32,6 +41,8 @@ def test_final_gate_accepts_successor_value_evidence_but_requires_external_repro
         "rolling_summary": 80,
     }
     assert decision["successor_evidence"]["cost_per_success_ratio"] < 1
+    assert decision["canary_readiness"]["runtime_controls_verified"] is True
+    assert decision["canary_readiness"]["traffic_percent"] == 5
 
 
 def test_regression_metrics_are_reported_but_never_used_for_successor_promotion() -> None:
@@ -75,6 +86,8 @@ def test_final_report_is_concise_and_names_completed_and_blocking_evidence() -> 
     assert "120/120" in report
     assert "80/120" in report
     assert "Evidence promotion gate: GO" in report
+    assert "Runtime canary controls are implemented and verified" in report
+    assert "hosted_ci_verified" in report
     assert len(report.splitlines()) < 100
 
 

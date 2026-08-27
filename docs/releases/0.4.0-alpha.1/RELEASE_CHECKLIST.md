@@ -35,5 +35,14 @@ git push origin v0.4.0-alpha.1
 - [ ] Download the release assets and independently compare their manifest hashes
 - [ ] Confirm release notes link the held-out report and `NO_GO` canary decision
 
+## Low-risk canary authorization
+
+- [ ] Complete every evidence field in `benchmarks/accountability/canary-readiness.json`
+- [ ] Prove the deployment-wide kill switch is checked on every admission and propagates instantly
+- [ ] Limit deterministic allocation to five percent of allowlisted tenants and low-risk task types
+- [ ] Assign an on-call owner and verify dashboards, alerts, retention, and incident procedures
+- [ ] Run and record rollback, tenant-isolation, and hard-invariant auto-stop drills
+- [ ] Rebuild `final/decision.json`; proceed only when the machine decision is `GO`
+
 Never move or recreate the tag. If any artifact or contract is wrong, increment the prerelease
 version and produce a new signed tag.

@@ -75,6 +75,15 @@ from agent_context_engine.memory import (
     retrieval_weights,
     route_memory_query,
 )
+from agent_context_engine.operations import (
+    CanaryConfig,
+    CanaryController,
+    CanaryDecision,
+    CanaryKillSwitch,
+    CanaryObservation,
+    CanaryReadiness,
+    CanaryRequest,
+)
 from agent_context_engine.store import SQLiteEventLedger
 
 __version__ = "0.4.0a1"
@@ -97,6 +106,13 @@ __all__ = (
     "AuthorizationState",
     "AuthorizationStatus",
     "BranchState",
+    "CanaryConfig",
+    "CanaryController",
+    "CanaryDecision",
+    "CanaryKillSwitch",
+    "CanaryObservation",
+    "CanaryReadiness",
+    "CanaryRequest",
     "ClaimExplanation",
     "ClaimQuery",
     "ClaimQueryMode",

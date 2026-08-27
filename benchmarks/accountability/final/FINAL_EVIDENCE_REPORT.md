@@ -21,6 +21,16 @@
 - ACE/rolling cost per successful task ratio: 0.636; p95 latency ratio: 0.994.
 - Temporal accuracy: 100.0%.
 
+## Operational canary controls
+
+Runtime canary controls are implemented and verified: default off, deterministic
+5% allocation, tenant/task allowlists, low-risk
+admission only, a kill-switch check on every admission, and hard-invariant auto-stop.
+After 20 paired outcomes, task-success, cost-per-success, and p95-latency regressions
+also activate the switch at the preregistered limits.
+The bundled switch is process-local; deployment-wide propagation remains an external
+readiness gate.
+
 ## Published paired results (regression-only)
 
 - Agent Context Engine: 140/160 task successes (87.5%).
@@ -36,6 +46,13 @@ but not a meaningful or statistically defensible advantage over rolling summary.
 ## Remaining blocking evidence
 
 - External engineer reproduction is still missing.
+- `hosted_ci_verified`.
+- `main_branch_protected`.
+- `observability_ready`.
+- `on_call_owner_assigned`.
+- `retention_approved`.
+- `rollback_drill_passed`.
+- `signed_release_verified`.
 
 Independent reproduction remains distinct from the repository's own evidence run;
 no maintainer-authored attestation may satisfy that gate.

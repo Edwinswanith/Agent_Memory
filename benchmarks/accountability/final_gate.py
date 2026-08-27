@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from benchmarks.accountability.canary_readiness import verify_canary_readiness
 from benchmarks.accountability.external_reproduction import (
     ExternalReproductionViolation,
     validate_external_attestation,
@@ -47,12 +48,14 @@ def build_final_decision(repository_root: Path) -> dict[str, Any]:
     current_decision_path = paired / "promotion" / "decision.json"
     policy_path = accountability / "promotion-policy-v2.json"
     smoke_path = accountability / "provider-smoke.json"
+    canary_readiness_path = accountability / "canary-readiness.json"
     safety = _load(safety_path)
     regression = _load(regression_path)
     analysis = _load(analysis_path)
     current_decision = _load(current_decision_path)
     policy = _load(policy_path)
     smoke = _load(smoke_path)
+    canary_readiness = verify_canary_readiness(repository_root)
     successor_root = repository_root / "benchmarks" / "successor"
     successor_analysis_path = successor_root / "analysis" / "sealed.json"
     successor_decision_path = successor_root / "promotion" / "decision.json"
@@ -115,6 +118,7 @@ def build_final_decision(repository_root: Path) -> dict[str, Any]:
             blockers.append("external_engineer_reproduction_invalid")
     else:
         blockers.append("external_engineer_reproduction_invalid")
+    blockers.extend(canary_readiness["blocking_gates"])
 
     task_success = {
         arm: {
@@ -134,6 +138,7 @@ def build_final_decision(repository_root: Path) -> dict[str, Any]:
         "regression_manifest": _sha256(regression_path),
         "successor_policy": _sha256(policy_path),
         "successor_safety": _sha256(safety_path),
+        "canary_readiness": _sha256(canary_readiness_path),
     }
     successor_evidence: dict[str, Any] | None = None
     if successor_analysis is not None and successor_decision is not None:
@@ -162,6 +167,7 @@ def build_final_decision(repository_root: Path) -> dict[str, Any]:
         )
     return {
         "blocking_gates": sorted(blockers),
+        "canary_readiness": canary_readiness,
         "decision": "NO_GO" if blockers else "GO",
         "eligible_for_live_canary": not blockers,
         "evidence_sha256": evidence_hashes,
@@ -205,6 +211,7 @@ def render_final_report(decision: dict[str, Any]) -> str:
     task_success = regression["task_success"]
     temporal = regression["temporal_successes"]
     successor = decision["successor_evidence"]
+    canary_readiness = decision["canary_readiness"]
     gain_percent = regression["agent_context_engine_vs_rolling_summary_gain"] * 100
     mcnemar_p = regression["agent_context_engine_vs_rolling_summary_mcnemar_p"]
     cost_ratio = regression["agent_context_engine_cost_per_success_ratio_vs_rolling_summary"]
@@ -257,6 +264,16 @@ def render_final_report(decision: dict[str, Any]) -> str:
         )
     lines.extend(
         [
+            "## Operational canary controls",
+            "",
+            "Runtime canary controls are implemented and verified: default off, deterministic",
+            f"{canary_readiness['traffic_percent']}% allocation, tenant/task allowlists, low-risk",
+            "admission only, a kill-switch check on every admission, and hard-invariant auto-stop.",
+            "After 20 paired outcomes, task-success, cost-per-success, and p95-latency regressions",
+            "also activate the switch at the preregistered limits.",
+            "The bundled switch is process-local; deployment-wide propagation remains an external",
+            "readiness gate.",
+            "",
             "## Published paired results (regression-only)",
             "",
             f"- Agent Context Engine: {task_success['agent_context_engine']['successes']}/160 "

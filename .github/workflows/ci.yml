@@ -129,6 +129,9 @@ jobs:
       - name: Verify independent reproduction handoff
         run: make reproduction-contract-verify
 
+      - name: Verify fail-closed canary readiness
+        run: make canary-readiness-verify
+
       - name: Reproduce frozen paired analysis
         run: make paired-analysis-verify
 

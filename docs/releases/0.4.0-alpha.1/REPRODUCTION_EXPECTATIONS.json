@@ -2,14 +2,15 @@
   "capture_sha256": "895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472",
   "documented_skips": 1,
   "files": {
-    "benchmarks/accountability/final/decision.json": "9939958ce6c211eefd4cd8769e0ccbd42047b0a5cac18fc3aa29f18bfc21b8ad",
+    "benchmarks/accountability/canary-readiness.json": "d414e49a5ae165bcce19e4d3227590d291fd3b8f9fd42c4f7064f02912e1d66f",
+    "benchmarks/accountability/final/decision.json": "4c6d1cd8fcf0ce98515dd4d1e1b9c129f716b4fb92c89f685305108cec4de4de",
     "benchmarks/market/uv.lock": "93acd1cf77accd817a90021bca8ba60dedcf3c9c3171cf91b4b001c7241dbab6",
     "benchmarks/successor/promotion/decision.json": "ae78585427fc14878bbbb04d4e08bb69a8862212414df5c0606f86199679fbdc",
     "benchmarks/successor/results/sealed-capture-manifest.json": "7f4fbbdb2a241974b3ca3a95c0096adf34d3dbb844363744c478fad61463f6fd",
     "benchmarks/successor/results/sealed-evidence-manifest.json": "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e",
     "uv.lock": "3e187b275a9da770b636d68a69fce5ba4e8d8a86022ff6d0e5daf9edccfdcc11"
   },
-  "passing_tests": 486,
+  "passing_tests": 490,
   "required_command": "make external-reproduce",
   "schema_version": "1"
 }

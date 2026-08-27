@@ -41,6 +41,9 @@ def test_external_reproduction_handoff_covers_build_evaluation_and_release() -> 
     checklist = (
         REPOSITORY_ROOT / "docs" / "releases" / "0.4.0-alpha.1" / "RELEASE_CHECKLIST.md"
     ).read_text(encoding="utf-8")
+    live_report = (
+        REPOSITORY_ROOT / "docs" / "releases" / "0.4.0-alpha.1" / "LIVE_READINESS_REPORT.md"
+    ).read_text(encoding="utf-8")
 
     assert "external-reproduce:" in makefile
     for command in (
@@ -56,6 +59,9 @@ def test_external_reproduction_handoff_covers_build_evaluation_and_release() -> 
     assert "without maintainer assistance" in guide
     assert "git verify-tag v0.4.0-alpha.1" in checklist
     assert "External reproduction" in checklist
+    assert "**NO GO for live traffic.**" in live_report
+    assert "Required sequence to authorize a 5% canary" in live_report
+    assert "deployment-wide backend" in live_report
 
 
 def test_release_runner_pins_trusted_signing_identity() -> None:
@@ -83,7 +89,7 @@ def test_independent_reproduction_contract_binds_sealed_evidence() -> None:
     ).read_text(encoding="utf-8")
 
     assert report["status"] == "verified"
-    assert report["passing_tests"] == 486
+    assert report["passing_tests"] == 490
     assert report["successor_decision"] == "GO"
     assert report["capture_sha256"] == (
         "895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472"
@@ -93,5 +99,5 @@ def test_independent_reproduction_contract_binds_sealed_evidence() -> None:
     assert template["sealed_evidence_manifest_sha256"] == (
         "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e"
     )
-    assert "486 tests pass" in guide
+    assert "490 tests pass" in guide
     assert "successor evidence decision reproduces as `GO`" in guide

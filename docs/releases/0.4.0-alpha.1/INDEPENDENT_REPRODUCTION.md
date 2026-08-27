@@ -29,7 +29,7 @@ benchmark, statistical report, sealed evidence manifest, and canary decision. It
 
 Expected evidence:
 
-- 486 tests pass; the documented Python-version warning-policy test may be skipped
+- 490 tests pass; the documented Python-version warning-policy test may be skipped
 - Held-out dataset SHA-256 is `096aeaf91625ed1f02fda5c5c2ef5b43c5c85c826c36ba19e0020bacf8940433`
 - Frozen market result SHA-256 is `beaeae7255112022acc331df3f47f7e214d4288ba1a3ddbaf3719ae721e710fe`
 - Paired reference contains 40 cases and 120 runs

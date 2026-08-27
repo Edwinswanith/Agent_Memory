@@ -333,4 +333,13 @@ Keep synchronous projection limited to critical explicit state such as user cons
 13. Enable bounded adaptive routing only after enough clean feedback exists, with separate training and evaluation tasks.
 14. Add relational graph projections only for measured multi-hop failures.
 
+`CanaryController` implements the default-off, deterministic allocation and admission boundary.
+It stops immediately on any observed hard-invariant failure and, after 20 paired outcomes, stops
+when task-success deficit exceeds three points, cost per successful task exceeds 1.10x baseline,
+or p95 latency exceeds 1.15x baseline.
+Its bundled `CanaryKillSwitch` is process-local reference behavior. A live multi-instance deployment
+must provide a host-distributed switch with the same interface, check it on every admission, and
+prove propagation and rollback in the readiness evidence; the local reference alone is not a
+production-wide kill mechanism.
+
 Do not run framework-native memory, a second vector memory, and this context engine simultaneously during a controlled comparison. Duplicate memory systems waste tokens and make outcome attribution impossible.

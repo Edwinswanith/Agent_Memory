@@ -26,7 +26,7 @@ implemented.
 |---|---|---|---|
 | v2.1 reference audit | Agent Context Engine package `0.3.0` | 27 package tests | No |
 | Hardened v3 design audit | Wheel name `agent_context_engine-0.3.0-py3-none-any.whl`; manifest and SHA-256 not imported | 48 package tests plus 150 deterministic scenarios | No |
-| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 486 passing local codec, ledger, projection, policy, retrieval, adapter, benchmark, and release-gate tests; one documented skip | Yes |
+| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 490 passing local codec, ledger, projection, policy, retrieval, adapter, benchmark, release-gate, and canary-control tests; one documented skip | Yes |
 | Live Gemini embedding benchmark | `resilient-hybrid-memory-2026-08-25.json` | 12 exact plus 12 paraphrase queries | Yes, small local evaluation |
 | Cross-technique benchmark | `cross-technique-memory-2026-08-26.json` | Six executed techniques/stores, 12 facts, 24 queries, correction and isolation gates | Yes, diagnostic microbenchmark |
 | Real-world market benchmark | `real-world-memory-market-2026-08-26.json` | Nine executed rows, 28 facts, 33 queries, updates, distractors, multi-evidence, isolation, restart, abstention, and trust | Yes, controlled simulation |
@@ -371,7 +371,11 @@ Against rolling summary, ACE used 15.3% fewer context tokens, reduced cost per s
 36.4%, had a 0.994 p95-latency ratio, and improved task success by 33.3 percentage points with a
 paired bootstrap 95% lower bound of 33.3 points. ACE also retained 100% abstention and temporal
 accuracy with zero current-state substitutions. The preregistered evidence gate is **GO**, but
-independent external reproduction is still missing, so the combined final gate remains **NO GO**. See the
+independent external reproduction, hosted CI, protected `main`, a signed release, deployment-wide
+observability/ownership/retention, and rollback drills are still missing, so the combined final gate
+remains **NO GO**. The default-off `CanaryController` now enforces a deterministic five-to-ten-percent
+allowlisted low-risk slice and stops on any observed hard-invariant failure; its bundled kill switch
+is process-local reference behavior and must be replaced by a proven deployment-wide backend. See the
 [final evidence report](benchmarks/accountability/final/FINAL_EVIDENCE_REPORT.md) and reproduce it
 with `make successor-sealed-verify final-evidence-verify`.
 
@@ -413,6 +417,7 @@ Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attri
 - [CROSS_TECHNIQUE_BENCHMARK_REPORT.md](CROSS_TECHNIQUE_BENCHMARK_REPORT.md): controlled retrieval comparison, capability analysis, and prioritized improvements.
 - [USE_CASE_CATALOGUE.md](USE_CASE_CATALOGUE.md): the 50 use cases and three deterministic scenario families.
 - [BENCHMARK_PLAN.md](BENCHMARK_PLAN.md): observational-shadow, paired-evaluation, canary, and neutral-benchmark gates.
+- [LIVE_READINESS_REPORT.md](docs/releases/0.4.0-alpha.1/LIVE_READINESS_REPORT.md): sealed results, implemented canary controls, current external blockers, and the exact authorization sequence.
 - [MARKET_COMPARISON_PROTOCOL.md](MARKET_COMPARISON_PROTOCOL.md): neutral comparison against leading systems.
 - [SECURITY.md](SECURITY.md): threat model and required controls.
 - [MIGRATION_FROM_V1.md](MIGRATION_FROM_V1.md): safe migration from earlier memory designs.
