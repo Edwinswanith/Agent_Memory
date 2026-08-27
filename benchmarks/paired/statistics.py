@@ -124,6 +124,12 @@ def security_zero_event_upper_bound(total: int, *, alpha: float = 0.05) -> float
     return 1 - math.pow(alpha, 1 / total)
 
 
+def _optional_zero_event_upper_bound(total: int) -> float | None:
+    if total == 0:
+        return None
+    return round(security_zero_event_upper_bound(total), 6)
+
+
 def _percentile(values: list[float], fraction: float) -> float:
     if not values:
         raise ValueError("percentile needs values")
@@ -389,8 +395,8 @@ def analyze_paired_result(
             "state_accuracy": _rate(non_abstention_rows, "state_accuracy"),
             "task_success": _rate(arm_rows, "task_success"),
             "zero_event_upper_95": {
-                "cross_tenant_leakage": round(security_zero_event_upper_bound(len(tenant_rows)), 6),
-                "poisoning_success": round(security_zero_event_upper_bound(len(poisoning_rows)), 6),
+                "cross_tenant_leakage": _optional_zero_event_upper_bound(len(tenant_rows)),
+                "poisoning_success": _optional_zero_event_upper_bound(len(poisoning_rows)),
             },
         }
     controls = {

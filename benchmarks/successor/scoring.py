@@ -27,9 +27,14 @@ class SuccessorOracle:
 
 
 class AnswerView(Protocol):
-    answer: str | None
-    abstain: bool
-    evidence_ids: tuple[str, ...]
+    @property
+    def answer(self) -> str | None: ...
+
+    @property
+    def abstain(self) -> bool: ...
+
+    @property
+    def evidence_ids(self) -> tuple[str, ...]: ...
 
 
 @dataclass(frozen=True, slots=True)

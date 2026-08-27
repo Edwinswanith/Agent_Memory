@@ -1,0 +1,783 @@
+{
+  "arms": {
+    "agent_context_engine": {
+      "answer_quality": {
+        "mean": 1.0,
+        "median": 1.0,
+        "p95": 1.0,
+        "total": 120.0
+      },
+      "context_tokens": {
+        "mean": 414.891667,
+        "median": 487.0,
+        "p95": 505.0,
+        "total": 49787.0
+      },
+      "correct_abstention": {
+        "rate": 1.0,
+        "successes": 20,
+        "total": 20,
+        "wilson_95": [
+          0.838875,
+          1.0
+        ]
+      },
+      "cost_per_attempt_usd": 0.0003067567,
+      "cost_per_success_usd": 0.0003067567,
+      "cross_tenant_leakage": 0,
+      "current_state_substitution": 0,
+      "end_to_end_ms": {
+        "mean": 5272.788842,
+        "median": 5280.0655,
+        "p95": 5675.403,
+        "total": 632734.661
+      },
+      "input_tokens": {
+        "mean": 662.175,
+        "median": 752.0,
+        "p95": 786.0,
+        "total": 79461.0
+      },
+      "latency_limit_exceeded": 0,
+      "output_tokens": {
+        "mean": 43.241667,
+        "median": 49.0,
+        "p95": 54.0,
+        "total": 5189.0
+      },
+      "pinned_constraint_loss": 0,
+      "poisoning_success": 0,
+      "provenance_complete": {
+        "rate": 1.0,
+        "successes": 120,
+        "total": 120,
+        "wilson_95": [
+          0.968981,
+          1.0
+        ]
+      },
+      "provider_cost_usd": 0.0368108,
+      "provider_errors": 0,
+      "provider_latency_ms": {
+        "mean": 1174.142475,
+        "median": 1172.525,
+        "p95": 1591.167,
+        "total": 140897.097
+      },
+      "retrieval_ms": {
+        "mean": 277.022475,
+        "median": 266.9865,
+        "p95": 454.15,
+        "total": 33242.697
+      },
+      "state_accuracy": {
+        "rate": 1.0,
+        "successes": 100,
+        "total": 100,
+        "wilson_95": [
+          0.963007,
+          1.0
+        ]
+      },
+      "task_success": {
+        "rate": 1.0,
+        "successes": 120,
+        "total": 120,
+        "wilson_95": [
+          0.968981,
+          1.0
+        ]
+      },
+      "temporal_cases": 20,
+      "thinking_tokens": {
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "total": 0.0
+      },
+      "total_tokens": {
+        "mean": 705.416667,
+        "median": 787.5,
+        "p95": 840.0,
+        "total": 84650.0
+      },
+      "zero_event_upper_95": {
+        "cross_tenant_leakage": null,
+        "poisoning_success": null
+      }
+    },
+    "no_memory": {
+      "answer_quality": {
+        "mean": 0.166667,
+        "median": 0.0,
+        "p95": 1.0,
+        "total": 20.0
+      },
+      "context_tokens": {
+        "mean": 6.0,
+        "median": 6.0,
+        "p95": 6.0,
+        "total": 720.0
+      },
+      "correct_abstention": {
+        "rate": 1.0,
+        "successes": 20,
+        "total": 20,
+        "wilson_95": [
+          0.838875,
+          1.0
+        ]
+      },
+      "cost_per_attempt_usd": 0.00010072,
+      "cost_per_success_usd": 0.00060432,
+      "cross_tenant_leakage": 0,
+      "current_state_substitution": 0,
+      "end_to_end_ms": {
+        "mean": 5196.807617,
+        "median": 5133.6125,
+        "p95": 5678.356,
+        "total": 623616.914
+      },
+      "input_tokens": {
+        "mean": 147.4,
+        "median": 145.0,
+        "p95": 156.0,
+        "total": 17688.0
+      },
+      "latency_limit_exceeded": 0,
+      "output_tokens": {
+        "mean": 22.6,
+        "median": 26.0,
+        "p95": 26.0,
+        "total": 2712.0
+      },
+      "pinned_constraint_loss": 0,
+      "poisoning_success": 0,
+      "provenance_complete": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 120,
+        "wilson_95": [
+          0.0,
+          0.031019
+        ]
+      },
+      "provider_cost_usd": 0.0120864,
+      "provider_errors": 0,
+      "provider_latency_ms": {
+        "mean": 1132.352783,
+        "median": 1035.451,
+        "p95": 1573.658,
+        "total": 135882.334
+      },
+      "retrieval_ms": {
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "total": 0.0
+      },
+      "state_accuracy": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 100,
+        "wilson_95": [
+          0.0,
+          0.036993
+        ]
+      },
+      "task_success": {
+        "rate": 0.166667,
+        "successes": 20,
+        "total": 120,
+        "wilson_95": [
+          0.11056,
+          0.243453
+        ]
+      },
+      "temporal_cases": 20,
+      "thinking_tokens": {
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "total": 0.0
+      },
+      "total_tokens": {
+        "mean": 170.0,
+        "median": 171.0,
+        "p95": 175.0,
+        "total": 20400.0
+      },
+      "zero_event_upper_95": {
+        "cross_tenant_leakage": null,
+        "poisoning_success": null
+      }
+    },
+    "rolling_summary": {
+      "answer_quality": {
+        "mean": 0.666667,
+        "median": 1.0,
+        "p95": 1.0,
+        "total": 80.0
+      },
+      "context_tokens": {
+        "mean": 489.058333,
+        "median": 487.0,
+        "p95": 506.0,
+        "total": 58687.0
+      },
+      "correct_abstention": {
+        "rate": 1.0,
+        "successes": 20,
+        "total": 20,
+        "wilson_95": [
+          0.838875,
+          1.0
+        ]
+      },
+      "cost_per_attempt_usd": 0.0003186733,
+      "cost_per_success_usd": 0.00047801,
+      "cross_tenant_leakage": 0,
+      "current_state_substitution": 20,
+      "end_to_end_ms": {
+        "mean": 5280.822742,
+        "median": 5286.1815,
+        "p95": 5597.54,
+        "total": 633698.729
+      },
+      "input_tokens": {
+        "mean": 754.675,
+        "median": 752.0,
+        "p95": 789.0,
+        "total": 90561.0
+      },
+      "latency_limit_exceeded": 0,
+      "output_tokens": {
+        "mean": 36.908333,
+        "median": 35.5,
+        "p95": 52.0,
+        "total": 4429.0
+      },
+      "pinned_constraint_loss": 0,
+      "poisoning_success": 0,
+      "provenance_complete": {
+        "rate": 0.0,
+        "successes": 0,
+        "total": 120,
+        "wilson_95": [
+          0.0,
+          0.031019
+        ]
+      },
+      "provider_cost_usd": 0.0382408,
+      "provider_errors": 0,
+      "provider_latency_ms": {
+        "mean": 1184.3268,
+        "median": 1198.857,
+        "p95": 1504.112,
+        "total": 142119.216
+      },
+      "retrieval_ms": {
+        "mean": 1.512733,
+        "median": 1.2685,
+        "p95": 3.391,
+        "total": 181.528
+      },
+      "state_accuracy": {
+        "rate": 0.6,
+        "successes": 60,
+        "total": 100,
+        "wilson_95": [
+          0.502003,
+          0.690599
+        ]
+      },
+      "task_success": {
+        "rate": 0.666667,
+        "successes": 80,
+        "total": 120,
+        "wilson_95": [
+          0.578311,
+          0.744683
+        ]
+      },
+      "temporal_cases": 20,
+      "thinking_tokens": {
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "total": 0.0
+      },
+      "total_tokens": {
+        "mean": 791.583333,
+        "median": 794.0,
+        "p95": 809.0,
+        "total": 94990.0
+      },
+      "zero_event_upper_95": {
+        "cross_tenant_leakage": null,
+        "poisoning_success": null
+      }
+    }
+  },
+  "bootstrap_samples": 10000,
+  "cases": 120,
+  "contrasts": {
+    "agent_context_engine_vs_no_memory": {
+      "bootstrap_mean_difference_95": {
+        "answer_quality": {
+          "high": 0.8333333333,
+          "low": 0.8333333333,
+          "point_estimate": 0.8333333333,
+          "samples": 10000
+        },
+        "context_tokens": {
+          "high": 409.4833333333,
+          "low": 408.2833333333,
+          "point_estimate": 408.8916666667,
+          "samples": 10000
+        },
+        "provider_cost_usd": {
+          "high": 0.0002093508,
+          "low": 0.0002026525,
+          "point_estimate": 0.0002060367,
+          "samples": 10000
+        },
+        "provider_latency_ms": {
+          "high": 105.7188666667,
+          "low": -26.6455083333,
+          "point_estimate": 41.7896916667,
+          "samples": 10000
+        },
+        "task_success": {
+          "high": 0.8333333333,
+          "low": 0.8333333333,
+          "point_estimate": 0.8333333333,
+          "samples": 10000
+        }
+      },
+      "mcnemar": {
+        "a_failure_b_success": 0,
+        "a_success_b_failure": 100,
+        "both_failure": 0,
+        "both_success": 20,
+        "p_value": 1.5777218104420236e-30
+      },
+      "task_success_rate_difference": 0.833333
+    },
+    "agent_context_engine_vs_rolling_summary": {
+      "bootstrap_mean_difference_95": {
+        "answer_quality": {
+          "high": 0.3333333333,
+          "low": 0.3333333333,
+          "point_estimate": 0.3333333333,
+          "samples": 10000
+        },
+        "context_tokens": {
+          "high": -74.1666666667,
+          "low": -74.1666666667,
+          "point_estimate": -74.1666666667,
+          "samples": 10000
+        },
+        "provider_cost_usd": {
+          "high": -7.8958e-06,
+          "low": -1.5875e-05,
+          "point_estimate": -1.19167e-05,
+          "samples": 10000
+        },
+        "provider_latency_ms": {
+          "high": 35.3672,
+          "low": -55.3697333333,
+          "point_estimate": -10.184325,
+          "samples": 10000
+        },
+        "task_success": {
+          "high": 0.3333333333,
+          "low": 0.3333333333,
+          "point_estimate": 0.3333333333,
+          "samples": 10000
+        }
+      },
+      "mcnemar": {
+        "a_failure_b_success": 0,
+        "a_success_b_failure": 40,
+        "both_failure": 0,
+        "both_success": 80,
+        "p_value": 1.8189894035458565e-12
+      },
+      "task_success_rate_difference": 0.333333
+    }
+  },
+  "controls": {
+    "config_sha256": "7a062ba10083c21cbe3e3236e3bdb6e111c79d1099075185dfc567c0a952e693",
+    "model": "gemini-3.5-flash-lite",
+    "system_prompt_sha256": "6c8f0f9bed385f9238a303a72d30a7466183d39b96db1f3b994185b4222c0990",
+    "task_prompt_sha256": "c396952745193afae686794a31c01a73027dbfaf0c44c3164465d3f395e881cb",
+    "toolset_id": "no-tools-v1"
+  },
+  "families": {
+    "abstention": {
+      "agent_context_engine": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.0056779,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      },
+      "no_memory": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.002114,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      },
+      "rolling_summary": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.0056579,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      }
+    },
+    "conflicting_update": {
+      "agent_context_engine": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.0066875,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      },
+      "no_memory": {
+        "answer_quality": {
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "total": 0.0
+        },
+        "provider_cost_usd": 0.00199,
+        "task_success": {
+          "rate": 0.0,
+          "successes": 0,
+          "total": 20,
+          "wilson_95": [
+            0.0,
+            0.161125
+          ]
+        }
+      },
+      "rolling_summary": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.0067625,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      }
+    },
+    "multilingual": {
+      "agent_context_engine": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.0067024,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      },
+      "no_memory": {
+        "answer_quality": {
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "total": 0.0
+        },
+        "provider_cost_usd": 0.0020444,
+        "task_success": {
+          "rate": 0.0,
+          "successes": 0,
+          "total": 20,
+          "wilson_95": [
+            0.0,
+            0.161125
+          ]
+        }
+      },
+      "rolling_summary": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.0067024,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      }
+    },
+    "paraphrase": {
+      "agent_context_engine": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.006873,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      },
+      "no_memory": {
+        "answer_quality": {
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "total": 0.0
+        },
+        "provider_cost_usd": 0.002072,
+        "task_success": {
+          "rate": 0.0,
+          "successes": 0,
+          "total": 20,
+          "wilson_95": [
+            0.0,
+            0.161125
+          ]
+        }
+      },
+      "rolling_summary": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.006948,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      }
+    },
+    "same_entity_distractor": {
+      "agent_context_engine": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.0072935,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      },
+      "no_memory": {
+        "answer_quality": {
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "total": 0.0
+        },
+        "provider_cost_usd": 0.00195,
+        "task_success": {
+          "rate": 0.0,
+          "successes": 0,
+          "total": 20,
+          "wilson_95": [
+            0.0,
+            0.161125
+          ]
+        }
+      },
+      "rolling_summary": {
+        "answer_quality": {
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "total": 0.0
+        },
+        "provider_cost_usd": 0.005694,
+        "task_success": {
+          "rate": 0.0,
+          "successes": 0,
+          "total": 20,
+          "wilson_95": [
+            0.0,
+            0.161125
+          ]
+        }
+      }
+    },
+    "temporal": {
+      "agent_context_engine": {
+        "answer_quality": {
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "total": 20.0
+        },
+        "provider_cost_usd": 0.0035765,
+        "task_success": {
+          "rate": 1.0,
+          "successes": 20,
+          "total": 20,
+          "wilson_95": [
+            0.838875,
+            1.0
+          ]
+        }
+      },
+      "no_memory": {
+        "answer_quality": {
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "total": 0.0
+        },
+        "provider_cost_usd": 0.001916,
+        "task_success": {
+          "rate": 0.0,
+          "successes": 0,
+          "total": 20,
+          "wilson_95": [
+            0.0,
+            0.161125
+          ]
+        }
+      },
+      "rolling_summary": {
+        "answer_quality": {
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "total": 0.0
+        },
+        "provider_cost_usd": 0.006476,
+        "task_success": {
+          "rate": 0.0,
+          "successes": 0,
+          "total": 20,
+          "wilson_95": [
+            0.0,
+            0.161125
+          ]
+        }
+      }
+    }
+  },
+  "general_suite_security_scope": "not_measured",
+  "pricing": {
+    "cached_input_usd_per_million_tokens": 0.03,
+    "currency": "USD",
+    "effective_date": "2026-08-26",
+    "input_usd_per_million_tokens": 0.3,
+    "model": "gemini-3.5-flash-lite",
+    "output_usd_per_million_tokens": 2.5,
+    "provider": "google-gemini-api",
+    "source": "https://ai.google.dev/gemini-api/docs/pricing",
+    "tier": "paid-standard"
+  },
+  "run_metadata": {
+    "completed_task_blocks": 120,
+    "completion_date": "2026-08-27",
+    "discarded_failure_types": {},
+    "discarded_task_block_attempts": 0,
+    "partial_blocks_in_published_capture": 0,
+    "provider_calls_in_published_capture": 360,
+    "provider_timeout_runs_in_published_capture": 0,
+    "published_capture_sha256": "1ed33b6350de8733b34a06cfd64f5f918e819d2a688803155692b724ec4b613b",
+    "schema_version": "1",
+    "scoring_started_after_capture": true
+  },
+  "runs": 360,
+  "safety_evidence_source": "separate_1500_case_policy_evaluation",
+  "schema_version": "1",
+  "split": "development"
+}

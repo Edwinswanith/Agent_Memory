@@ -50,6 +50,19 @@ def test_successor_runtime_dataset_is_large_frozen_and_oracle_free() -> None:
         assert not {"expected", "expected_value", "answer_terms", "scoring"} & set(payload)
 
 
+def test_same_entity_distractors_never_duplicate_the_target_subject() -> None:
+    for split in ("training", "development", "sealed_final"):
+        cases = load_runtime_cases(REPOSITORY_ROOT, split=split)
+        for case in (item for item in cases if item.family == "same_entity_distractor"):
+            target_prefix = f"{case.subject_id} deployment region is "
+            collisions = [
+                memory.memory_id
+                for memory in case.memories
+                if "-distractor-" in memory.memory_id and memory.text.startswith(target_prefix)
+            ]
+            assert collisions == []
+
+
 def test_successor_temporal_case_uses_typed_as_of_query_and_historical_evidence(
     tmp_path: Path,
 ) -> None:

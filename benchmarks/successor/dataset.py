@@ -165,6 +165,9 @@ def _materialize_runtime(descriptor: dict[str, Any]) -> SuccessorTaskCase:
     for index in range(filler_count):
         other_number = (seed + index + 1) % 10_000
         other_subject = f"service-{other_number:04d}"
+        if family == "same_entity_distractor" and other_subject == subject_id:
+            other_number = (other_number + 5_000) % 10_000
+            other_subject = f"service-{other_number:04d}"
         filler_value = f"region-{(seed + index + 7) % 97:02d}"
         if family == "same_entity_distractor":
             text = f"{other_subject} deployment region is {filler_value}."
@@ -233,7 +236,7 @@ def _materialize_runtime(descriptor: dict[str, Any]) -> SuccessorTaskCase:
 
 
 def _region_from(memory: MemoryFact) -> str:
-    return memory.text.removesuffix(".").rsplit(" ", maxsplit=1)[-1]
+    return str(memory.text.removesuffix(".").rsplit(" ", maxsplit=1)[-1])
 
 
 def _scoring_oracle(case: SuccessorTaskCase) -> dict[str, Any]:

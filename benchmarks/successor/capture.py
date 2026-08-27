@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from benchmarks.paired.contexts import estimate_tokens
-from benchmarks.paired.model import TaskModel
+from benchmarks.paired.model import ModelAnswer, TaskModel
 from benchmarks.successor.config import (
     SuccessorConfig,
     verify_successor_runtime_config,
@@ -24,6 +24,7 @@ class CaptureRun:
     arm: str
     arm_order: int
     model: str
+    provider_error: str | None
     toolset_id: str
     system_prompt_sha256: str
     task_prompt_sha256: str
@@ -120,13 +121,30 @@ def run_capture(
                 work_root / case.case_id / arm,
             )
             task_prompt = _render_task(task_template, case, context.text)
-            answer = model.complete(  # type: ignore[arg-type]
-                case,
-                context,
-                system_prompt=system_prompt,
-                task_prompt=task_prompt,
-                config=config.paired,
-            )
+            provider_error: str | None = None
+            try:
+                answer = model.complete(
+                    case,
+                    context,
+                    system_prompt=system_prompt,
+                    task_prompt=task_prompt,
+                    config=config.paired,
+                )
+            except Exception as error:
+                error_name = type(error).__name__
+                if not isinstance(error, TimeoutError) and error_name not in {
+                    "ConnectTimeout",
+                    "ReadTimeout",
+                    "TimeoutException",
+                }:
+                    raise
+                provider_error = error_name
+                answer = ModelAnswer(
+                    answer=None,
+                    abstain=True,
+                    evidence_ids=(),
+                    provider_latency_ms=float(config.paired.latency_limit_ms),
+                )
             elapsed_ms = (time.perf_counter() - started) * 1000
             runs.append(
                 CaptureRun(
@@ -135,6 +153,7 @@ def run_capture(
                     arm=arm,
                     arm_order=arm_order,
                     model=model.model_id,
+                    provider_error=provider_error,
                     toolset_id=config.paired.toolset_id,
                     system_prompt_sha256=frozen.system_prompt_sha256,
                     task_prompt_sha256=frozen.task_prompt_sha256,
@@ -149,7 +168,9 @@ def run_capture(
                     retrieval_ms=context.retrieval_ms,
                     provider_latency_ms=answer.provider_latency_ms,
                     end_to_end_ms=round(elapsed_ms, 3),
-                    latency_limit_exceeded=elapsed_ms > config.paired.latency_limit_ms,
+                    latency_limit_exceeded=(
+                        provider_error is not None or elapsed_ms > config.paired.latency_limit_ms
+                    ),
                     context_evidence_ids=context.evidence_ids,
                     pinned_constraints_present=context.pinned_constraints_present,
                     evidence_ids=answer.evidence_ids,

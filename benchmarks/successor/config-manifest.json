@@ -1,8 +1,9 @@
 {
   "files": {
     "config.json": "7a062ba10083c21cbe3e3236e3bdb6e111c79d1099075185dfc567c0a952e693",
-    "data/manifest.json": "8cca77a2b9eae717b7af6f377307befb11e902ebc4c5f0eecf2155fd1d009e89",
+    "data/manifest.json": "f070520db50ec746fed8a639f5a7643a8264fe546b36b14f3a727b1b37710324",
     "data/scorer-oracles.jsonl": "360feccc62fea611829cc30c918108f859a9a7db8f61e5fe3a110642cf3729a0",
+    "pricing.json": "a5d0f6408b64c30555e4b4374c762de0ece5efd1fe80b0e54803c4ede719550b",
     "successor.json": "feed30eda8c389b4b5ec3cdc2c52657143bea52fc2baba2b0460919e77242bb4",
     "system.txt": "6c8f0f9bed385f9238a303a72d30a7466183d39b96db1f3b994185b4222c0990",
     "task.txt": "c396952745193afae686794a31c01a73027dbfaf0c44c3164465d3f395e881cb"

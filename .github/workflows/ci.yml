@@ -117,6 +117,9 @@ jobs:
       - name: Reproduce oracle-isolated successor harness
         run: make successor-reproduce
 
+      - name: Reproduce successor development analysis
+        run: make successor-development-verify
+
       - name: Reproduce final evidence decision
         run: make final-evidence-verify
 

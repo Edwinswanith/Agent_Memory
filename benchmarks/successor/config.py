@@ -42,6 +42,7 @@ class SuccessorConfigReport:
     runtime_descriptor_sha256: str
     runtime_manifest_sha256: str
     scorer_oracle_sha256: str
+    pricing_sha256: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,6 +145,7 @@ def verify_successor_config(repository_root: Path) -> SuccessorConfigReport:
     root = _successor_root(repository_root)
     manifest = json.loads((root / "config-manifest.json").read_text(encoding="utf-8"))
     scorer_path = root / "data" / "scorer-oracles.jsonl"
+    pricing_path = root / "pricing.json"
     expected = manifest.get("files", {}).get("data/scorer-oracles.jsonl")
     scorer_sha256 = _sha256(scorer_path)
     if expected != scorer_sha256:
@@ -153,6 +155,9 @@ def verify_successor_config(repository_root: Path) -> SuccessorConfigReport:
     data_manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
     if data_manifest.get("scorer_oracle_sha256") != scorer_sha256:
         raise SuccessorConfigViolation("successor scorer oracle manifest hash mismatch")
+    pricing_sha256 = _sha256(pricing_path)
+    if manifest.get("files", {}).get("pricing.json") != pricing_sha256:
+        raise SuccessorConfigViolation("successor frozen file hash mismatch: pricing.json")
     return SuccessorConfigReport(
         config_sha256=runtime.config_sha256,
         system_prompt_sha256=runtime.system_prompt_sha256,
@@ -161,4 +166,5 @@ def verify_successor_config(repository_root: Path) -> SuccessorConfigReport:
         runtime_descriptor_sha256=runtime.runtime_descriptor_sha256,
         runtime_manifest_sha256=runtime.runtime_manifest_sha256,
         scorer_oracle_sha256=scorer_sha256,
+        pricing_sha256=pricing_sha256,
     )

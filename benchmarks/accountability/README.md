@@ -20,7 +20,8 @@ This directory separates published regression evidence from the next promotion e
 - `../successor/` contains the frozen compact three-arm successor harness. Runtime capture and
   scorer-only oracles are separate, each split contains 120 general tasks with 100--1,000-event
   histories, and the checked-in reference is deterministic harness evidence rather than a live
-  performance claim.
+  performance claim. Its development capture contains 360 real Gemini calls and is scored only
+  after capture; development outcomes may guide fixes but cannot authorize a canary.
 
 Run `make accountability-contract-verify hardening-dataset-verify hardening-policy-verify
 successor-reproduce` before changing the engine or evaluation harness.

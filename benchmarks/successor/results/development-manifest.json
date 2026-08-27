@@ -1,0 +1,12 @@
+{
+  "files": {
+    "../analysis/DEVELOPMENT_REPORT.md": "44794f224cf3eb6a7abbabdbef37611a2dc212c30087698571493c07e235afdb",
+    "../analysis/development.json": "147507f9483fbac0a6a3fa80ddb652ee3147108b1db80e1aad92c06499915451",
+    "../development-run-metadata.json": "663abd4e14e364ccf89c19c2672aeae807bf83db76c798bdfd28c0f383d0a754",
+    "gemini-development-capture.json": "1ed33b6350de8733b34a06cfd64f5f918e819d2a688803155692b724ec4b613b",
+    "gemini-development-scored.json": "3dffcdcf619e805e0344186418b89db4aa11270559f980fb67ba5d3d2041765e"
+  },
+  "oracle_access": "development_scorer",
+  "schema_version": "1",
+  "status": "development_only"
+}
