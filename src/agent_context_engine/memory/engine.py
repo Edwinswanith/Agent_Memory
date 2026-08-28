@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import math
+import sqlite3
 from collections.abc import Mapping
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import RLock
@@ -89,6 +91,9 @@ class _LedgerMemoryEngine:
             self._projection = SQLiteMemoryProjection(projection_path)
             self.synchronize()
         except BaseException:
+            projection = getattr(self, "_projection", None)
+            if projection is not None:
+                projection.close()
             self._ledger.close()
             self._closed = True
             raise
@@ -551,6 +556,12 @@ class _LedgerMemoryEngine:
 
     def __exit__(self, *_: object) -> None:
         self.close()
+
+    def __del__(self) -> None:
+        """Best-effort cleanup for callers that abandon an open memory engine."""
+
+        with suppress(AttributeError, sqlite3.DatabaseError):
+            self.close()
 
     def _write(
         self,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import replace
 
 import pytest
@@ -16,6 +17,7 @@ from agent_context_engine.operations import (
     PostgresCanaryKillSwitch,
     SQLiteCanaryKillSwitch,
 )
+from agent_context_engine.operations import canary as canary_module
 
 
 def _ready() -> CanaryReadiness:
@@ -280,6 +282,28 @@ def test_sqlite_kill_switch_preserves_the_first_activation_reason(tmp_path) -> N
 
     assert switch.active is True
     assert switch.reason == "FIRST_FAILURE"
+
+
+def test_sqlite_kill_switch_closes_each_short_lived_connection(tmp_path, monkeypatch) -> None:
+    real_connect = canary_module.sqlite3.connect
+    opened: list[sqlite3.Connection] = []
+
+    def track_connection(*args, **kwargs):
+        connection = real_connect(*args, **kwargs)
+        opened.append(connection)
+        return connection
+
+    monkeypatch.setattr(canary_module.sqlite3, "connect", track_connection)
+    switch = SQLiteCanaryKillSwitch(tmp_path / "switch.sqlite3", scope="candidate")
+
+    assert switch.active is False
+    switch.activate("FIRST_FAILURE")
+    assert switch.reason == "FIRST_FAILURE"
+
+    assert opened
+    for connection in opened:
+        with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+            connection.execute("SELECT 1")
 
 
 def test_canary_emits_redacted_admission_and_observation_telemetry() -> None:

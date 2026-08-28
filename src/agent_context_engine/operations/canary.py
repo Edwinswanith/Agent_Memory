@@ -7,6 +7,7 @@ import importlib
 import math
 import sqlite3
 import threading
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -295,7 +296,7 @@ class SQLiteCanaryKillSwitch:
         return connection
 
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
                 """
@@ -319,7 +320,7 @@ class SQLiteCanaryKillSwitch:
             connection.execute("COMMIT")
 
     def _state(self) -> tuple[bool, str | None]:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             row = connection.execute(
                 "SELECT active, reason FROM canary_kill_switch WHERE scope = ?",
                 (self._scope,),
@@ -339,7 +340,7 @@ class SQLiteCanaryKillSwitch:
     def activate(self, reason: str) -> None:
         if not reason.strip() or len(reason) > 200:
             raise ValueError("kill-switch reason must be valid")
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             cursor = connection.execute(
                 """

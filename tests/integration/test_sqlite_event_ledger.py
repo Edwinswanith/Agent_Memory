@@ -49,6 +49,16 @@ def make_event(
     return EventEnvelope(**values)
 
 
+def test_ledger_finalizer_closes_connection(tmp_path: Path) -> None:
+    ledger = SQLiteEventLedger(tmp_path / "ledger.sqlite3")
+    connection = ledger._connection
+
+    ledger.__del__()
+
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        connection.execute("SELECT 1")
+
+
 def test_sqlite_append_persists_a_chained_canonical_event(
     tmp_path: Path,
     ledger_factory: Callable[..., SQLiteEventLedger],

@@ -27,7 +27,7 @@ deployment evidence remain to be implemented.
 |---|---|---|---|
 | v2.1 reference audit | Agent Context Engine package `0.3.0` | 27 package tests | No |
 | Hardened v3 design audit | Wheel name `agent_context_engine-0.3.0-py3-none-any.whl`; manifest and SHA-256 not imported | 48 package tests plus 150 deterministic scenarios | No |
-| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 519 passing local codec, ledger, projection, policy, retrieval, adapter, benchmark, release-gate, and canary-control tests; nine documented environment-dependent skips | Yes |
+| Clean-room memory slice | `agent-context-engine` `0.4.0a1` | 522 passing local codec, ledger, projection, policy, retrieval, adapter, benchmark, release-gate, and canary-control tests; nine documented environment-dependent skips | Yes |
 | Live Gemini embedding benchmark | `resilient-hybrid-memory-2026-08-25.json` | 12 exact plus 12 paraphrase queries | Yes, small local evaluation |
 | Cross-technique benchmark | `cross-technique-memory-2026-08-26.json` | Six executed techniques/stores, 12 facts, 24 queries, correction and isolation gates | Yes, diagnostic microbenchmark |
 | Real-world market benchmark | `real-world-memory-market-2026-08-26.json` | Nine executed rows, 28 facts, 33 queries, updates, distractors, multi-evidence, isolation, restart, abstention, and trust | Yes, controlled simulation |
@@ -42,7 +42,7 @@ deployment evidence remain to be implemented.
 The audit appears to reuse the `0.3.0` version label for the expanded release. Until the source archive, wheel, manifest, and hashes are imported and matched, the v2.1 and hardened artifacts must not be assumed to be byte-identical or treated as one verified release. Production readiness is not established.
 
 The `27`, `48`, and `150` counts are claims from the updated audit conversation and its release
-artifacts. They are not local verification results. The 519-passing-test clean-room suite is
+artifacts. They are not local verification results. The 522-passing-test clean-room suite is
 separate replacement evidence. The evidence boundary is detailed in
 [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
 
@@ -77,7 +77,7 @@ serialized, and a privileged rewrite through the adapter's private connection is
 boundary. Establish measured chain-length limits, signed checkpoints or external anchors, and a
 multi-process operating contract before production use.
 
-Version 1 rejects identifiers longer than 519 normalized Unicode code points, JSON nesting deeper
+Version 1 rejects identifiers longer than 522 normalized Unicode code points, JSON nesting deeper
 than 32, more than 10,000 aggregate collection members across event content and metadata, and
 canonical event encodings larger than 1,048,576 bytes. The ledger persists one active epoch per
 non-empty namespace and rejects ordinary writes to older or parallel epochs. Existing chain rows

@@ -92,18 +92,18 @@ def test_independent_reproduction_contract_binds_sealed_evidence() -> None:
     ).read_text(encoding="utf-8")
 
     assert report["status"] == "verified"
-    assert report["passing_tests"] == 519
+    assert report["passing_tests"] == 522
     assert report["successor_decision"] == "GO"
     assert report["capture_sha256"] == (
         "895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472"
     )
     assert template["schema_version"] == "1"
-    assert template["observed_result"]["passing_tests"] == 519
+    assert template["observed_result"]["passing_tests"] == 522
     assert template["performed_by"] == "independent_engineer"
     assert template["sealed_evidence_manifest_sha256"] == (
         "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e"
     )
-    assert "519 tests pass" in guide
+    assert "522 tests pass" in guide
     assert "successor evidence decision reproduces as `GO`" in guide
 
 
