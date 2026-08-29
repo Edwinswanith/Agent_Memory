@@ -7,7 +7,7 @@
     "benchmarks/accountability/operations/operational-drill.json": "cefed3f7a3e3eddc25074c8ac4d9e9e5655563d400a7c268259040831fa7a8dd",
     "benchmarks/accountability/reconciliation/decision.json": "ee710e19ce19b6eafacf02bbe77e1b3eda84349c33a880217babe4805c203dad",
     "benchmarks/market/uv.lock": "93acd1cf77accd817a90021bca8ba60dedcf3c9c3171cf91b4b001c7241dbab6",
-    "benchmarks/market/results/functional.json": "8f13312b091f806d5992a2a9838b5570e71d489944d1158a1fa0a1e222dbcb31",
+    "benchmarks/market/results/functional.json": "3aa3b8e8715cb9b774a1aeff2e584c675bae398c252e169aaa797d0e3930b332",
     "benchmarks/successor/promotion/decision.json": "ae78585427fc14878bbbb04d4e08bb69a8862212414df5c0606f86199679fbdc",
     "benchmarks/successor/results/sealed-capture-manifest.json": "7f4fbbdb2a241974b3ca3a95c0096adf34d3dbb844363744c478fad61463f6fd",
     "benchmarks/successor/results/sealed-evidence-manifest.json": "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e",
