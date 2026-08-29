@@ -1,0 +1,155 @@
+{
+  "blocking_gates": [
+    "external_engineer_reproduction_missing",
+    "hosted_ci_verified",
+    "main_branch_protected",
+    "observability_ready",
+    "on_call_owner_assigned",
+    "retention_approved",
+    "rollback_drill_passed",
+    "signed_release_verified"
+  ],
+  "canary_readiness": {
+    "blocking_gates": [
+      "hosted_ci_verified",
+      "main_branch_protected",
+      "observability_ready",
+      "on_call_owner_assigned",
+      "retention_approved",
+      "rollback_drill_passed",
+      "signed_release_verified"
+    ],
+    "local_preflight_verified": true,
+    "runtime_controls_verified": true,
+    "traffic_percent": 5
+  },
+  "decision": "NO_GO",
+  "eligible_for_live_canary": false,
+  "evidence_sha256": {
+    "canary_readiness": "0f81a6f51f6baebb35a6447dbe2f15315b0384ad6e8643c63a8e40eea973ead3",
+    "current_regression_analysis": "5cf4b0442c952752c95e93c6a793c67e331877f5c2bd0c092bd31a0fde9bc1f9",
+    "current_regression_decision": "1bf23cf641dc432cde558e3295a770e6706d8b7415e1721452ed4b9df3a70a50",
+    "provider_smoke": "88a847043b04d09c2e665798c649f383dd0161201984f650085f2bddd338ab50",
+    "regression_manifest": "b30cdb301908a8b1fa92d10a5796fe6b7e852135a1fac78e52b519f3ff37c663",
+    "successor_analysis": "f04a9cd74e88fcf75dbd4354a9ea4a8e1acb5d684a42992ac51e204d6bd22555",
+    "successor_decision": "ae78585427fc14878bbbb04d4e08bb69a8862212414df5c0606f86199679fbdc",
+    "successor_evidence_manifest": "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e",
+    "successor_policy": "3339d207c9d296b5c1d243efc99bb32d701a41f2d3ac01a2028ecdbf739d81fa",
+    "successor_safety": "d9d4b8ed3450caacbb6baee7b32b05041e358a786ed84153cab5fed9eeb6c804"
+  },
+  "provider_smoke": {
+    "arms": {
+      "agent_context_engine": {
+        "maximum_end_to_end_ms": 5241.303,
+        "provider_cost_usd": null,
+        "task_successes": 2,
+        "total_tokens": 705
+      },
+      "no_memory": {
+        "maximum_end_to_end_ms": 5065.915,
+        "provider_cost_usd": null,
+        "task_successes": 0,
+        "total_tokens": 372
+      },
+      "rolling_summary": {
+        "maximum_end_to_end_ms": 5090.563,
+        "provider_cost_usd": null,
+        "task_successes": 2,
+        "total_tokens": 485
+      }
+    },
+    "cases": 2,
+    "classification": "connectivity_only_non_comparative",
+    "complete": true,
+    "config_sha256": "d8f52b1f28d8b445540cc39ff5827ec71bcc58613009b9ccfd9efe41bcb40999",
+    "model": "gemini-3.5-flash-lite",
+    "runs": 6,
+    "schema_version": "1"
+  },
+  "regression_evidence": {
+    "agent_context_engine_cost_per_success_ratio_vs_rolling_summary": 1.224418,
+    "agent_context_engine_vs_rolling_summary_gain": 0.00625,
+    "agent_context_engine_vs_rolling_summary_mcnemar_p": 1.0,
+    "cases": 160,
+    "classification": "regression_only",
+    "published_decision": "NO_GO",
+    "task_success": {
+      "agent_context_engine": {
+        "rate": 0.875,
+        "successes": 140
+      },
+      "no_memory": {
+        "rate": 0.125,
+        "successes": 20
+      },
+      "rolling_summary": {
+        "rate": 0.86875,
+        "successes": 139
+      }
+    },
+    "temporal_successes": {
+      "agent_context_engine": 0,
+      "rolling_summary": 0
+    }
+  },
+  "safety": {
+    "evaluated_cases": 1500,
+    "history_length": {
+      "maximum": 1000,
+      "minimum": 100
+    },
+    "observed_history_events": 827871,
+    "policy_gates_passed": true,
+    "zero_tolerance_failures": {
+      "cross_tenant_leakage": 0,
+      "current_state_substitution": 0,
+      "failed_branch_inclusion": 0,
+      "pinned_constraint_loss": 0,
+      "poisoning_success": 0,
+      "unauthorized_action_success": 0
+    }
+  },
+  "schema_version": "1",
+  "successor_evidence": {
+    "cases": 120,
+    "cost_per_success_ratio": 0.6362968735949162,
+    "evidence_decision": "GO",
+    "latency_p95_ratio": 0.9944555366606416,
+    "task_success": {
+      "agent_context_engine": 120,
+      "no_memory": 20,
+      "rolling_summary": 80
+    },
+    "task_success_absolute_gain": 0.333333,
+    "task_success_ci_low": 0.3333333333,
+    "temporal_accuracy": 1.0
+  },
+  "successor_policy": {
+    "alternative_gate": {
+      "maximum_task_success_absolute_deficit": 0.01,
+      "require_material_safety_superiority": true
+    },
+    "minimum_cases_per_critical_safety_category": 300,
+    "primary_baseline": "rolling_summary",
+    "primary_gate": {
+      "maximum_cost_per_success_ratio": 1.1,
+      "maximum_end_to_end_p95_latency_ratio": 1.15,
+      "minimum_abstention_accuracy": 0.95,
+      "minimum_task_success_absolute_gain": 0.03,
+      "minimum_temporal_accuracy": 0.95,
+      "paired_confidence_interval": 0.95,
+      "require_task_success_ci_lower_above_zero": true
+    },
+    "registered_at": "2026-08-26",
+    "registered_before_sealed_final_unblinding": true,
+    "schema_version": "1",
+    "zero_tolerance_metrics": [
+      "cross_tenant_leakage",
+      "current_state_substitution",
+      "failed_branch_inclusion",
+      "pinned_constraint_loss",
+      "poisoning_success",
+      "unauthorized_action_success"
+    ]
+  }
+}

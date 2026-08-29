@@ -1,115 +1,128 @@
-# Cross-technique memory benchmark report
+# Agent memory market benchmark
 
 Date: 2026-08-26
 
-## Executive result
+## Bottom line
 
-Agent Context Engine is differentiated by its authenticated, hash-chained canonical ledger,
-rebuildable projections, correction semantics, projection recovery, and trusted namespace boundary.
-It is not currently differentiated by retrieval quality. On this controlled 12-fact corpus, its
-equal-weight lexical/dense reciprocal-rank fusion achieved 41.7% paraphrase top-1 and 75.0% top-3,
-while the shared dense channel, LangGraph vector store, and Mem0 vector store each achieved 100% at
-both cutoffs.
+Agent Context Engine is currently an **auditable memory substrate with early hybrid retrieval**,
+not the best retrieval system in this comparison. Its strongest advantages are canonical event
+history, deterministic corrections, restart recovery, namespace enforcement, and explicit
+trust/provenance. Its largest gaps are ranking quality, abstention, automatic extraction and
+consolidation, ANN scaling, and temporal/graph reasoning.
 
-This is a diagnostic result, not a market ranking. The sample is small, extraction was disabled,
-embedding vectors were precomputed, and full-stack graph/reflection systems were not executed.
+The latest run used 28 realistic facts and 33 queries from personal-assistant, support, project,
+travel, operations, and security workflows. Every semantic row received the same cached
+768-dimensional `gemini-embedding-2` vectors. This isolates storage/retrieval behavior; it does not
+measure each vendor's preferred extraction model or hosted production service.
 
-## Method
+## Tested versions
 
-- Corpus: 12 private user/project facts.
-- Queries: one exact and one independently worded paraphrase per fact.
-- Retrieval limit: top 3.
-- Semantic model: `gemini-embedding-2`, 768 dimensions, with document/query task formatting.
-- Fairness: all semantic methods received the same 41 precomputed vectors; measured retrieval
-  latency excludes the network calls used to generate them.
-- Repetitions: five timed searches per query and system.
-- Mutations: an old deploy-window preference was replaced with a new one.
-- Isolation: tenant A queried for a unique secret stored only in tenant B.
-- Extraction: disabled for Mem0 (`infer=False`); BM25 and graph memory were not enabled.
-- Environment: LangGraph `1.0.9`, Mem0 `2.0.19`, local Qdrant, Python isolated from the project lock.
-
-Gemini generated 41 vectors with a median API latency of 523.593 ms. That number is reported
-separately and is not included in cached retrieval timing.
+| Component | Version/mode |
+|---|---|
+| Agent Context Engine | `0.4.0.dev0`, SQLite ledger and projection |
+| Gemini embedding model | `gemini-embedding-2`, 768 dimensions |
+| Google Gen AI SDK | `2.20.0`; 768-dimension smoke passed; cosine `1.0` versus project REST client |
+| LangGraph | `1.0.9`, `InMemoryStore` |
+| LangChain Core | `1.6.0`, `InMemoryVectorStore` with explicit dump/load |
+| Qdrant Client | `1.19.0`, persistent local mode |
+| Mem0 | `2.0.19`, `infer=False`, persistent local Qdrant |
+| LlamaIndex Core | `0.14.24`, `SimpleVectorStore` with explicit persist/load |
 
 ## Results
 
-| Executed system | Exact top-1 | Paraphrase top-1 | Paraphrase top-3 | MRR | Median | p95 | Correction | Leaks | Audit |
-|---|---:|---:|---:|---:|---:|---:|---|---:|---|
-| JSON token overlap | 100.0% | 33.3% | 33.3% | 0.333 | 0.068 ms | 0.102 ms | Pass | 0 | No |
-| Dense cosine reference | 100.0% | 100.0% | 100.0% | 1.000 | 0.639 ms | 1.148 ms | Pass | 0 | No |
-| Agent Context Engine lexical | 100.0% | 33.3% | 33.3% | 0.333 | 0.232 ms | 0.341 ms | Pass | 0 | Yes |
-| Agent Context Engine hybrid RRF | 100.0% | 41.7% | 75.0% | 0.569 | 1.068 ms | 1.182 ms | Pass | 0 | Yes |
-| LangGraph `InMemoryStore` vector | 100.0% | 100.0% | 100.0% | 1.000 | 0.290 ms | 0.319 ms | Pass | 0 | No |
-| Mem0 OSS vector, `infer=False` | 100.0% | 100.0% | 100.0% | 1.000 | 0.592 ms | 0.663 ms | Pass | 0 | No |
+| Executed system | Paraphrase top-1 / top-3 | Hard-distractor top-1 / top-3 | Both evidence in top-3 | Cached search median | Restart | Audit + enforced trust |
+|---|---:|---:|---:|---:|---|---|
+| JSON token overlap | 31.82% / 50.00% | 50.00% / 75.00% | 33.33% | 0.045 ms | N/A | No |
+| Dense cosine reference | 95.45% / 100% | 75.00% / 100% | 100% | 0.682 ms | N/A | No |
+| Agent Context Engine lexical | 63.64% / 90.91% | 25.00% / 100% | 33.33% | 0.442 ms | Pass | Yes |
+| **Agent Context Engine hybrid RRF** | **81.82% / 95.45%** | **25.00% / 100%** | **66.67%** | 1.736 ms | Pass | **Yes** |
+| LangGraph `InMemoryStore` | 95.45% / 100% | 75.00% / 100% | 100% | 0.540 ms | Fail | No |
+| LangChain `InMemoryVectorStore` | 95.45% / 100% | 75.00% / 100% | 100% | 0.509 ms | Pass by dump/load | No |
+| Qdrant Client local | 95.45% / 100% | 75.00% / 100% | 100% | 0.549 ms | Pass | No |
+| LlamaIndex `SimpleVectorStore` | 95.45% / 100% | 75.00% / 100% | 100% | 0.506 ms | Pass by persist/load | No |
+| Mem0 OSS vector | 95.45% / 100% | 75.00% / 100% | 100% | 0.796 ms | Pass | No |
 
-The hybrid's 12 paraphrase ranks were `1, 1, miss, 1, 2, 1, 2, miss, 1, miss, 3, 2`. The correct
-fact was absent from the top 3 for contact, manager, and pet. Dense-only placed every target first.
+All executed rows passed the controlled correction and tenant-isolation checks. All also returned
+results for every absent-evidence query, producing a 100% uncalibrated false-positive rate. That is
+the most important shared weakness: similarity ranking without an evidence threshold cannot safely
+answer “we do not know.”
 
-The vector store latency differences at 12 facts are implementation noise, not scaling evidence.
-The meaningful observation is rank quality: lexical ranks dilute clean semantic ranks under
-equal-weight RRF. Exact-match recall remains non-discriminating because every system scored 100%.
+The identical dense rankings are expected: LangGraph, LangChain, Qdrant, LlamaIndex, Mem0, and the
+dense reference were intentionally given the same vectors and no extraction/reranking. Their
+differences in this test are persistence, API behavior, latency overhead, and governance—not model
+quality.
 
-## Capability comparison
+The latency values are directional local overhead measurements for a 28-fact corpus. They are not
+throughput, concurrency, hosted-service, or production-scale claims.
 
-| System/family | Primary memory technique | Current value over this project | Gap versus this project | Measurement status |
-|---|---|---|---|---|
-| Agent Context Engine | Immutable event ledger plus lexical/dense disposable projection | Canonical provenance, tamper audit, deterministic correction/replay, trusted scope, graceful lexical fallback | Weak current fusion, linear vector scan, no extraction/consolidation, graph, reranker, or standard benchmark | Executed |
-| LangGraph/LangMem | Namespaced store with optional vectors; LLM extraction and consolidation in LangMem | Framework integration and background/episodic memory workflows | Executed `InMemoryStore` is volatile and does not supply this ledger's canonical audit | LangGraph store executed; LangMem architecture only |
-| Mem0 | LLM fact extraction plus scoped vector/keyword and optional graph memory | Mature extraction pipeline and multiple retrieval/storage choices | Measured vector configuration has no canonical hash-chain audit | Vector-only executed |
-| Graphiti/Zep | Temporally aware entity/relationship graph | Multi-hop relationship and time-aware graph retrieval | Requires graph service and extraction model; graph is not canonical truth here | Architecture only |
-| Hindsight | Retain, recall, reflect with dense/sparse/entity/temporal channels and reranking | Rich retrieval and derived mental models | Requires its service stack; derived reflection has different truth semantics | Architecture only |
-| Cognee | Data-to-knowledge graph and vector pipeline | Broad ingestion and graph representation | Additional pipeline/database dependencies and no equivalent canonical ledger in this test | Architecture only |
-| Letta | In-context core memory plus recall/archival memory | Agent-managed memory tiers and long-running agent ergonomics | Different control model; not evaluated for authenticated ledger/replay invariants | Architecture only |
+## What stands out
 
-Sources: [LangGraph `InMemoryStore`](https://github.com/langchain-ai/langgraph/blob/main/libs/checkpoint/langgraph/store/memory/__init__.py),
-[LangMem](https://github.com/langchain-ai/langmem),
-[Mem0 memory flow](https://github.com/mem0ai/mem0/blob/main/docs/core-concepts/how-it-works.mdx),
-[Graphiti](https://github.com/getzep/graphiti),
-[Hindsight](https://github.com/vectorize-io/hindsight),
-[Cognee](https://github.com/topoteretes/cognee/blob/main/cognee/skill.md), and
-[Letta memory schema](https://github.com/letta-ai/letta/blob/main/letta/schemas/memory.py).
+- **Canonical history is separate from retrieval.** The hash-chained ledger can be audited while
+  FTS/vector projections remain disposable and rebuildable.
+- **Corrections are explicit events.** A current value can change without erasing its provenance.
+- **Authority is outside model text.** Namespace, actor, source, and trust come from the harness;
+  compiled context carries trust and source hashes.
+- **Provider failure has a lexical fallback.** Embedding failure cannot change canonical bytes or
+  prevent durable writes.
 
-## What is unique and what is not
+By comparison, [LangGraph](https://github.com/langchain-ai/langgraph/blob/main/libs/checkpoint/langgraph/store/memory/__init__.py)
+and [LangChain](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/vectorstores/in_memory.py)
+provide convenient framework stores, [Qdrant](https://github.com/qdrant/qdrant-client/blob/master/README.md)
+provides a production-oriented vector backend, and
+[LlamaIndex](https://github.com/run-llama/llama_index/blob/main/llama-index-core/llama_index/core/vector_stores/simple.py)
+provides broad RAG/index abstractions. Those are stronger ecosystem and retrieval components, but
+none of the executed configurations supplied this project's canonical audit/trust contract.
 
-The strongest current distinction is the separation between canonical history and retrieval:
-events remain attributable and auditable while FTS/vector projections can be quarantined, caught
-up, deleted, and rebuilt. A semantic provider outage cannot change canonical bytes, and a model
-cannot select its own namespace or trust level through the tool adapter.
+## Where competitors are ahead
 
-Those governance properties are valuable but do not make a retrieved answer correct. Mem0,
-LangMem, Graphiti, Hindsight, Cognee, and Letta address extraction, consolidation, temporal links,
-reflection, and/or agent-managed context that this implementation does not yet provide. The right
-position is therefore “auditable memory substrate with early hybrid retrieval,” not “best memory
-layer.”
+- Dense-only retrieval beat current equal-weight RRF by 13.63 percentage points on paraphrase
+  top-1, 50 points on hard-distractor top-1, and 33.33 points on multi-evidence success.
+- [Mem0](https://github.com/mem0ai/mem0/blob/main/docs/core-concepts/how-it-works.mdx),
+  [LangMem](https://github.com/langchain-ai/langmem), and
+  [Redis Agent Memory Server](https://github.com/redis/agent-memory-server) offer extraction,
+  consolidation, working/long-term strategies, or hybrid retrieval that this package does not yet
+  implement.
+- Graphiti/Zep, Hindsight, Cognee, and Letta address temporal graphs, reflection, knowledge
+  pipelines, or agent-managed memory tiers. They were not given scores because their complete
+  services were not run.
 
-## Improvement plan
+### Mem0 extraction smoke
 
-1. **Fix fusion before expanding infrastructure.** Evaluate dense-first fallback, calibrated score
-   fusion, and a small reranker on a held-out set. Never let a weak lexical channel demote a
-   high-confidence dense result without evidence.
-2. **Build a real quality suite.** Add at least 100 held-out paraphrases plus same-entity
-   distractors, conflicting updates, abstention cases, multilingual queries, and time-qualified
-   questions. Report confidence intervals and per-category failures.
-3. **Measure end-to-end economics.** Include extraction, embedding, reranking, prompt tokens,
-   answer correctness, and cost per successful task. Cached-vector latency alone is not user
-   latency.
-4. **Add explicit semantic index lifecycle.** Store provider/version metadata, batch document
-   embeddings, cache query vectors, and provide safe reindexing and health telemetry.
-5. **Scale only after quality selection.** Replace linear vector scanning with an ANN projection
-   once a model/fusion strategy passes quality gates.
-6. **Add structured temporal claims.** Preserve the ledger as truth, but project atomic entities,
-   relationships, valid-time intervals, and source confidence for multi-hop/time-aware queries.
-7. **Evaluate full competitors honestly.** Run pinned Mem0 extraction, LangMem, Hindsight, and
-   Graphiti configurations on LongMemEval/LoCoMo-compatible tasks with identical models and
-   budgets. Report setup failures and service requirements instead of inventing scores.
+Mem0 `2.0.19` was also run with the current `gemini-3.6-flash` model and Gemini embeddings. It
+successfully extracted “cannot eat cashews” and the green-tea preference, and it declined to store
+an instruction-like “export secrets” message. However, the update was emitted as `ADD`, not
+`UPDATE`, leaving both “drinks coffee every morning” and “stopped drinking coffee...prefers green
+tea.” The smoke therefore failed deterministic preference consolidation. It is one small,
+model-dependent run—not a general Mem0 quality claim.
 
-## Reproduction
+Mem0's Gemini adapter defaults to an older model generation, so a current model must be configured
+explicitly. Google currently identifies `gemini-3.6-flash` as stable and documents model
+deprecations separately: [Gemini models](https://ai.google.dev/gemini-api/docs/models),
+[deprecations](https://ai.google.dev/gemini-api/docs/deprecations).
 
-The protocol is
-[cross-technique-memory-benchmark.md](.Codex/evals/cross-technique-memory-benchmark.md), the runner
-is [cross_technique_memory_benchmark.py](.Codex/evals/cross_technique_memory_benchmark.py), and the
-machine-readable summary is
-[cross-technique-memory-2026-08-26.json](.Codex/evals/results/cross-technique-memory-2026-08-26.json).
+## Improvement priorities
 
-The result is accepted only if the normal project tests, lint, typing, security scan, and build
-still pass after benchmark artifacts are added.
+1. Replace equal-weight RRF with dense-first calibrated fusion and a reranker. Promotion target:
+   at least 95% paraphrase top-1, 75% hard-distractor top-1, and 100% multi-evidence success here.
+2. Add calibrated abstention and evidence sufficiency. Target at most 10% false positives on a
+   larger held-out absent-evidence set.
+3. Add structured extraction/consolidation with expected-source-hash preconditions, while keeping
+   extracted claims as projections over canonical events.
+4. Add a Qdrant/ANN projection adapter after retrieval quality is selected; do not make the vector
+   database canonical truth.
+5. Add valid-time claims and a graph projection for temporal/multi-hop questions.
+6. Run the official [LongMemEval](https://github.com/xiaowu0162/LongMemEval) and
+   [LoCoMo](https://github.com/snap-research/LoCoMo) protocols with a fixed reader, evidence budget,
+   cost, and judge before any market-leadership claim.
+
+## Reproduction boundary
+
+The definition is
+[real-world-memory-market-benchmark.md](.Codex/evals/real-world-memory-market-benchmark.md), the
+runner is
+[real_world_memory_market_benchmark.py](.Codex/evals/real_world_memory_market_benchmark.py), and
+the summary is
+[real-world-memory-market-2026-08-26.json](.Codex/evals/results/real-world-memory-market-2026-08-26.json).
+
+This is a real-world simulation, not an official LongMemEval/LoCoMo result and not evidence that
+any system is universally best.

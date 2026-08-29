@@ -1,0 +1,52 @@
+{
+  "files": {
+    "../pricing.json": {
+      "sha256": "a5d0f6408b64c30555e4b4374c762de0ece5efd1fe80b0e54803c4ede719550b"
+    },
+    "gemini-development-capture.json": {
+      "cases": 40,
+      "runs": 120,
+      "sha256": "a7e961eee562c57165e840128e0706470b1313655e3314301d2d7c169fa9dff1"
+    },
+    "gemini-development.json": {
+      "cases": 40,
+      "runs": 120,
+      "sha256": "431c269fa625cf9ea7ae9d05aec2b314bfc965f5ed4517d4bc258be9db37ef4d"
+    },
+    "gemini-held_out-capture.json": {
+      "cases": 160,
+      "runs": 480,
+      "sha256": "c13fa95ce18089f4ab817af8ec5309215049681d644307a8e524e9d93914d77d"
+    },
+    "gemini-held_out.json": {
+      "cases": 160,
+      "runs": 480,
+      "sha256": "30eac4fbf98706a0a10f6ba70eb4e4a859fae1da257a942e7e504ceebddb64a3"
+    },
+    "../analysis/held_out.json": {
+      "cases": 160,
+      "runs": 480,
+      "sha256": "5cf4b0442c952752c95e93c6a793c67e331877f5c2bd0c092bd31a0fde9bc1f9"
+    },
+    "../analysis/HELD_OUT_REPORT.md": {
+      "cases": 160,
+      "runs": 480,
+      "sha256": "76c72f30495963f677b1ccf2e426ce875d3102922322eeebea3d2c43ee3c9732"
+    },
+    "../promotion-policy.json": {
+      "sha256": "fa6eac040b97bfc5b0b2c2abb1edb3ef909b75dd0f78bd889c0bef6a05e6690f"
+    },
+    "../promotion/decision.json": {
+      "sha256": "1bf23cf641dc432cde558e3295a770e6706d8b7415e1721452ed4b9df3a70a50"
+    },
+    "../promotion/CANARY_DECISION.md": {
+      "sha256": "fbf190f8cb0637d33025d86b1fc678d51cee63df9c3a0b0f78f709cff56288bd"
+    },
+    "reference.json": {
+      "cases": 40,
+      "runs": 120,
+      "sha256": "d8e6b503514a5c3efbdb32ddc0dd006e5ba0a60b5515c0daba3e0f15b0a62b2f"
+    }
+  },
+  "schema_version": "1"
+}

@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Signed alpha release
+    needs: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - name: Check out signed tag
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+
+      - name: Verify annotated tag signature and release identity
+        env:
+          RELEASE_SIGNING_FINGERPRINT: ${{ vars.RELEASE_SIGNING_FINGERPRINT }}
+          RELEASE_SIGNING_PUBLIC_KEY: ${{ secrets.RELEASE_SIGNING_PUBLIC_KEY }}
+        shell: bash
+        run: |
+          if [[ -z "$RELEASE_SIGNING_PUBLIC_KEY" || -z "$RELEASE_SIGNING_FINGERPRINT" ]]; then
+            echo "::error::Trusted release signing key and fingerprint are not configured"
+            exit 1
+          fi
+          public_key_count=$(printf '%s\n' "$RELEASE_SIGNING_PUBLIC_KEY" | \
+            gpg --batch --with-colons --import-options show-only --import 2>/dev/null | \
+            awk -F: '$1 == "pub" {count += 1} END {print count + 0}')
+          actual_fingerprint=$(printf '%s\n' "$RELEASE_SIGNING_PUBLIC_KEY" | \
+            gpg --batch --with-colons --import-options show-only --import 2>/dev/null | \
+            awk -F: '$1 == "fpr" {print toupper($10); exit}')
+          expected_fingerprint=$(printf '%s' "$RELEASE_SIGNING_FINGERPRINT" | \
+            tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')
+          if [[ "$public_key_count" != "1" || \
+                "$actual_fingerprint" != "$expected_fingerprint" ]]; then
+            echo "::error::Configured release public key does not match the trusted fingerprint"
+            exit 1
+          fi
+          printf '%s\n' "$RELEASE_SIGNING_PUBLIC_KEY" | gpg --batch --import
+          git verify-tag "$GITHUB_REF_NAME"
+          python scripts/release_contract.py --tag "$GITHUB_REF_NAME"
+
+      - name: Download Python 3.11 release artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: agent-context-engine-3.11-${{ github.sha }}
+          path: release-dist
+
+      - name: Attest release distributions
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-path: |
+            release-dist/*.whl
+            release-dist/*.tar.gz
+            release-dist/artifact-manifest.json
+            release-dist/validation-manifest.json
+
+      - name: Publish immutable prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --prerelease \
+            --generate-notes \
+            --title "Agent Context Engine $GITHUB_REF_NAME" \
+            release-dist/*.whl \
+            release-dist/*.tar.gz \
+            release-dist/artifact-manifest.json \
+            release-dist/validation-manifest.json

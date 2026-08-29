@@ -1,0 +1,12 @@
+{
+  "completed_task_blocks": 120,
+  "completion_date": "2026-08-27",
+  "discarded_failure_types": {},
+  "discarded_task_block_attempts": 0,
+  "partial_blocks_in_published_capture": 0,
+  "provider_calls_in_published_capture": 360,
+  "provider_timeout_runs_in_published_capture": 0,
+  "published_capture_sha256": "1ed33b6350de8733b34a06cfd64f5f918e819d2a688803155692b724ec4b613b",
+  "schema_version": "1",
+  "scoring_started_after_capture": true
+}

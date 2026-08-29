@@ -1,0 +1,10 @@
+{
+  "capture_sha256": "895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472",
+  "expected_cases": 120,
+  "expected_runs": 360,
+  "published_before_scoring": true,
+  "schema_version": "1",
+  "scorer_oracles_loaded": false,
+  "split": "sealed_final",
+  "status": "immutable_capture"
+}

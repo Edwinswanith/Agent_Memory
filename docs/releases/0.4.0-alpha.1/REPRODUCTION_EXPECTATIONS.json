@@ -1,0 +1,19 @@
+{
+  "capture_sha256": "895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472",
+  "documented_skips": 9,
+  "files": {
+    "benchmarks/accountability/canary-readiness.json": "0f81a6f51f6baebb35a6447dbe2f15315b0384ad6e8643c63a8e40eea973ead3",
+    "benchmarks/accountability/final/decision.json": "de259b3ac09c21f0ebc81f43edfec39adcf4351e59d2c4d9bb85f07d71508b92",
+    "benchmarks/accountability/operations/operational-drill.json": "cefed3f7a3e3eddc25074c8ac4d9e9e5655563d400a7c268259040831fa7a8dd",
+    "benchmarks/accountability/reconciliation/decision.json": "ee710e19ce19b6eafacf02bbe77e1b3eda84349c33a880217babe4805c203dad",
+    "benchmarks/market/uv.lock": "93acd1cf77accd817a90021bca8ba60dedcf3c9c3171cf91b4b001c7241dbab6",
+    "benchmarks/market/results/functional.json": "3aa3b8e8715cb9b774a1aeff2e584c675bae398c252e169aaa797d0e3930b332",
+    "benchmarks/successor/promotion/decision.json": "ae78585427fc14878bbbb04d4e08bb69a8862212414df5c0606f86199679fbdc",
+    "benchmarks/successor/results/sealed-capture-manifest.json": "7f4fbbdb2a241974b3ca3a95c0096adf34d3dbb844363744c478fad61463f6fd",
+    "benchmarks/successor/results/sealed-evidence-manifest.json": "8caab089a72df631ad0f7159cd3c5f3f843e43130d667c78e9f62fb71f91590e",
+    "uv.lock": "47f456b87ac4dd56c551045e42d7e2b20beb5cfac687e8b162f7ecac016521f7"
+  },
+  "passing_tests": 523,
+  "required_command": "make external-reproduce",
+  "schema_version": "1"
+}

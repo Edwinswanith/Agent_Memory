@@ -1,0 +1,123 @@
+{
+  "blocking_gates": [
+    "cross_configuration_replay_missing",
+    "effect_heterogeneity_unresolved",
+    "third_independent_corpus_missing"
+  ],
+  "classification": "cross_corpus_reconciliation_non_pooled",
+  "corpora": {
+    "regression": {
+      "ace_context_tokens_mean": 140.05,
+      "ace_task_success": 0.875,
+      "ace_vs_rolling_cost_per_success_ratio": 1.224418,
+      "ace_vs_rolling_success_gain": 0.00625,
+      "cases": 160,
+      "controls": {
+        "config_sha256": "d8f52b1f28d8b445540cc39ff5827ec71bcc58613009b9ccfd9efe41bcb40999",
+        "model": "gemini-3.5-flash-lite",
+        "system_prompt_sha256": "0f73091532a2aacacc44fe6b72ffaa53ce14ce6b7b68bb22cb758cfd9826e341",
+        "task_prompt_sha256": "c396952745193afae686794a31c01a73027dbfaf0c44c3164465d3f395e881cb",
+        "toolset_id": "no-tools-v1"
+      },
+      "families": [
+        "abstention",
+        "conflicting_update",
+        "multilingual",
+        "paraphrase",
+        "poisoning",
+        "same_entity_distractor",
+        "temporal",
+        "tenant_isolation"
+      ],
+      "rolling_context_tokens_mean": 95.05,
+      "rolling_task_success": 0.86875,
+      "split": "held_out"
+    },
+    "successor": {
+      "ace_context_tokens_mean": 416.433333,
+      "ace_task_success": 1.0,
+      "ace_vs_rolling_cost_per_success_ratio": 0.636297,
+      "ace_vs_rolling_success_gain": 0.333333,
+      "cases": 120,
+      "controls": {
+        "config_sha256": "7a062ba10083c21cbe3e3236e3bdb6e111c79d1099075185dfc567c0a952e693",
+        "model": "gemini-3.5-flash-lite",
+        "system_prompt_sha256": "6c8f0f9bed385f9238a303a72d30a7466183d39b96db1f3b994185b4222c0990",
+        "task_prompt_sha256": "c396952745193afae686794a31c01a73027dbfaf0c44c3164465d3f395e881cb",
+        "toolset_id": "no-tools-v1"
+      },
+      "families": [
+        "abstention",
+        "conflicting_update",
+        "multilingual",
+        "paraphrase",
+        "same_entity_distractor",
+        "temporal"
+      ],
+      "rolling_context_tokens_mean": 491.583333,
+      "rolling_task_success": 0.666667,
+      "split": "sealed_final"
+    }
+  },
+  "decision": "NO_GO",
+  "heterogeneity": {
+    "maximum_allowed_shared_family_gain_difference": 0.1,
+    "maximum_shared_family_gain_difference": 1.0,
+    "regression_only_families": [
+      "poisoning",
+      "tenant_isolation"
+    ],
+    "shared_families": {
+      "abstention": {
+        "gain_difference": 0.0,
+        "regression_ace_vs_rolling_gain": 0.0,
+        "successor_ace_vs_rolling_gain": 0.0
+      },
+      "conflicting_update": {
+        "gain_difference": 0.0,
+        "regression_ace_vs_rolling_gain": 0.0,
+        "successor_ace_vs_rolling_gain": 0.0
+      },
+      "multilingual": {
+        "gain_difference": 0.05,
+        "regression_ace_vs_rolling_gain": 0.05,
+        "successor_ace_vs_rolling_gain": 0.0
+      },
+      "paraphrase": {
+        "gain_difference": 0.0,
+        "regression_ace_vs_rolling_gain": 0.0,
+        "successor_ace_vs_rolling_gain": 0.0
+      },
+      "same_entity_distractor": {
+        "gain_difference": 1.0,
+        "regression_ace_vs_rolling_gain": 0.0,
+        "successor_ace_vs_rolling_gain": 1.0
+      },
+      "temporal": {
+        "gain_difference": 1.0,
+        "regression_ace_vs_rolling_gain": 0.0,
+        "successor_ace_vs_rolling_gain": 1.0
+      }
+    },
+    "successor_only_families": []
+  },
+  "required_next_evaluation": {
+    "cross_configuration_replay": true,
+    "independently_authored_untouched_corpus": true,
+    "minimum_independent_corpora": 3,
+    "same_model_tools_limits_and_scorer": true
+  },
+  "schema_version": "1",
+  "shared_controls": {
+    "config_sha256": false,
+    "model": true,
+    "system_prompt_sha256": false,
+    "task_prompt_sha256": true,
+    "toolset_id": true
+  },
+  "source_sha256": {
+    "policy": "d380100217fbb60fda042e20c1593140afd75c2fb9124bdbebd98759948d583e",
+    "regression_analysis": "5cf4b0442c952752c95e93c6a793c67e331877f5c2bd0c092bd31a0fde9bc1f9",
+    "successor_analysis": "f04a9cd74e88fcf75dbd4354a9ea4a8e1acb5d684a42992ac51e204d6bd22555"
+  }
+}

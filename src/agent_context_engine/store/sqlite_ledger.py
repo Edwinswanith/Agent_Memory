@@ -445,6 +445,12 @@ class SQLiteEventLedger:
     def __exit__(self, *_: object) -> None:
         self.close()
 
+    def __del__(self) -> None:
+        """Best-effort cleanup for callers that abandon an open ledger instance."""
+
+        with suppress(AttributeError, sqlite3.DatabaseError):
+            self.close()
+
     def _configure(self) -> None:
         self._connection.execute("PRAGMA foreign_keys = ON")
         self._connection.execute(

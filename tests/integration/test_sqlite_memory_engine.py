@@ -41,6 +41,19 @@ def engine(tmp_path: Path, namespace: str = "org:acme/user:ada") -> SQLiteMemory
     )
 
 
+def test_memory_engine_finalizer_closes_ledger_and_projection(tmp_path: Path) -> None:
+    memory = engine(tmp_path)
+    ledger_connection = memory._ledger._connection
+    projection_connection = memory._projection._connection
+
+    memory.__del__()
+
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        ledger_connection.execute("SELECT 1")
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        projection_connection.execute("SELECT 1")
+
+
 def test_remember_search_and_provenance_are_namespace_scoped(tmp_path: Path) -> None:
     with engine(tmp_path) as memory:
         stored = memory.remember(

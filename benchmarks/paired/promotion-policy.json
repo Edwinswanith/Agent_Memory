@@ -1,0 +1,13 @@
+{
+  "alpha": 0.05,
+  "bootstrap_samples": 10000,
+  "bootstrap_seed": 731,
+  "maximum_end_to_end_p95_latency_ms": 20000,
+  "minimum_cases_per_arm": 160,
+  "minimum_cost_per_success_relative_reduction": 0.1,
+  "minimum_task_success_absolute_gain": 0.05,
+  "primary_baseline": "rolling_summary",
+  "registered_before_held_out_unblinding": false,
+  "registration_note": "Numeric value thresholds were frozen after the 2026-08-26 held-out outcomes were opened and cannot retroactively qualify that run. Before the next untouched evaluation, publish a successor policy with the registration flag set true and freeze its hash with the new evaluation configuration.",
+  "schema_version": "1"
+}

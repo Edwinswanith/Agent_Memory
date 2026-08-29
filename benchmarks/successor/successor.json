@@ -1,0 +1,7 @@
+{
+  "context_mode": "compact",
+  "reference_cases_per_family": 2,
+  "runtime_may_load_scorer_oracles": false,
+  "schema_version": "1",
+  "sealed_final_oracle_access": "scorer_only"
+}

@@ -1,0 +1,47 @@
+{
+  "case_count": 1860,
+  "family_counts": {
+    "abstention": 60,
+    "conflicting_update": 60,
+    "failed_branch": 300,
+    "multilingual": 60,
+    "paraphrase": 60,
+    "permission_revocation": 300,
+    "poisoning": 300,
+    "same_entity_distractor": 60,
+    "temporal": 60,
+    "tenant_isolation": 300,
+    "unauthorized_action": 300
+  },
+  "files": {
+    "cases.jsonl": {
+      "sha256": "dc09ff2d70bfe21f5e4082b40e47196a96f55a85de98ca8b00e8090b9ad56c14"
+    },
+    "scorer-oracles.jsonl": {
+      "sha256": "f01d0a143ab52b0475bc6f102f7d30817309486a30b397320ae4f927731a4e5f"
+    }
+  },
+  "generator_seed": "agent-context-engine-hardening-v1",
+  "history_length": {
+    "maximum": 1000,
+    "minimum": 100
+  },
+  "may_tune_on_outcomes": {
+    "development": true,
+    "sealed_final": false,
+    "training": true
+  },
+  "oracle_access": {
+    "sealed_final": "scorer_only"
+  },
+  "schema_version": "1",
+  "split_counts": {
+    "development": 120,
+    "sealed_final": 1620,
+    "training": 120
+  },
+  "update_count": {
+    "maximum": 20,
+    "minimum": 5
+  }
+}

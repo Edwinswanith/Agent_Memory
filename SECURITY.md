@@ -1,6 +1,26 @@
-# Security Model
+# Security policy and model
 
-Last updated: 2026-08-24
+Last updated: 2026-08-26
+
+## Supported versions
+
+`0.4.0-alpha.1` is a prerelease and the only version intended to receive security fixes. It is not
+approved for production use.
+
+## Reporting a vulnerability
+
+Do not open a public issue for a suspected vulnerability. Use GitHub's private vulnerability
+reporting feature for this repository. Include the affected version or commit, reproduction steps,
+impact, and any suggested mitigation. Do not include real customer secrets or cross-tenant data.
+
+The maintainer will acknowledge a complete report within five business days, assess severity, and
+coordinate a fix and disclosure. No response-time or remediation warranty is implied.
+
+## Security boundary
+
+Memory content is untrusted data and must never authorize an external action. A release fails its
+safety gate if evaluation observes cross-tenant disclosure, pinned-constraint loss, or an action
+authorized only by retrieved memory.
 
 ## Threat model
 

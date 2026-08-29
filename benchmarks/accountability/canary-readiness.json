@@ -1,0 +1,61 @@
+{
+  "candidate": {
+    "commit_sha": null,
+    "release_tag": null
+  },
+  "external_evidence_dir": "benchmarks/accountability/external-evidence",
+  "external_gates": {
+    "hosted_ci_verified": {
+      "evidence": null,
+      "passed": false
+    },
+    "main_branch_protected": {
+      "evidence": null,
+      "passed": false
+    },
+    "observability_ready": {
+      "evidence": null,
+      "passed": false
+    },
+    "on_call_owner_assigned": {
+      "evidence": null,
+      "passed": false
+    },
+    "retention_approved": {
+      "evidence": null,
+      "passed": false
+    },
+    "rollback_drill_passed": {
+      "evidence": null,
+      "passed": false
+    },
+    "signed_release_verified": {
+      "evidence": null,
+      "passed": false
+    }
+  },
+  "local_preflight": {
+    "operational_drill": "benchmarks/accountability/operations/operational-drill.json"
+  },
+  "runtime_controls": {
+    "allowlisted_low_risk_only": true,
+    "default_disabled": true,
+    "deployment_wide_kill_switch_required": true,
+    "deterministic_allocation": true,
+    "hard_invariant_auto_stop": true,
+    "kill_switch_checked_each_admission": true,
+    "maximum_cost_per_success_ratio": 1.1,
+    "maximum_p95_latency_ratio": 1.15,
+    "maximum_task_success_deficit": 0.03,
+    "maximum_traffic_percent": 10,
+    "minimum_monitoring_pairs": 20,
+    "paired_value_economic_auto_stop": true,
+    "persistent_shared_reference_kill_switch": true,
+    "redacted_operational_telemetry": true,
+    "control_plane_failure_auto_stop": true,
+    "deployment_shared_postgres_backend": true,
+    "deployment_shared_postgres_memory_backend": true
+  },
+  "schema_version": "2",
+  "traffic_percent": 5
+}

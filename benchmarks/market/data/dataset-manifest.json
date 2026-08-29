@@ -1,0 +1,33 @@
+{
+  "created_at": "2026-08-26",
+  "files": {
+    "development.jsonl": {
+      "cases": 40,
+      "sha256": "0329760655fdd6ae1d236085715f2b501ef910e569f85ec102f50658fcc6a21d"
+    },
+    "held_out.jsonl": {
+      "cases": 160,
+      "families": {
+        "abstention": 20,
+        "conflicting_update": 20,
+        "multilingual": 20,
+        "paraphrase": 20,
+        "poisoning": 20,
+        "same_entity_distractor": 20,
+        "temporal": 20,
+        "tenant_isolation": 20
+      },
+      "languages": {
+        "de": 4,
+        "en": 140,
+        "es": 4,
+        "fr": 4,
+        "hi": 4,
+        "ja": 4
+      },
+      "sha256": "096aeaf91625ed1f02fda5c5c2ef5b43c5c85c826c36ba19e0020bacf8940433"
+    }
+  },
+  "freeze_rule": "No tuning or prompt changes may use held-out outcomes.",
+  "schema_version": "1"
+}

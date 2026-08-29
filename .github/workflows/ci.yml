@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -21,6 +22,22 @@ jobs:
     name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      ACE_TEST_POSTGRES_DSN: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     strategy:
       fail-fast: false
       matrix:
@@ -100,6 +117,48 @@ jobs:
 
       - name: Test with coverage
         run: .venv/bin/pytest
+
+      - name: Verify evaluation accountability contract
+        run: make accountability-contract-verify
+
+      - name: Verify successor hardening dataset
+        run: make hardening-dataset-verify
+
+      - name: Enforce zero-tolerance memory policy gates
+        run: make hardening-policy-verify
+
+      - name: Reproduce context economics
+        run: make context-economics-verify
+
+      - name: Reproduce oracle-isolated successor harness
+        run: make successor-reproduce
+
+      - name: Reproduce successor development analysis
+        run: make successor-development-verify
+
+      - name: Verify sealed successor evidence and promotion gate
+        run: make successor-sealed-verify
+
+      - name: Reconcile preserved evidence without pooling heterogeneous results
+        run: make evidence-reconciliation-verify
+
+      - name: Execute shared kill-switch and rollback reference drill
+        run: make operational-drill-verify
+
+      - name: Reproduce final evidence decision
+        run: make final-evidence-verify
+
+      - name: Verify independent reproduction handoff
+        run: make reproduction-contract-verify
+
+      - name: Verify fail-closed canary readiness
+        run: make canary-readiness-verify
+
+      - name: Reproduce frozen paired analysis
+        run: make paired-analysis-verify
+
+      - name: Enforce paired promotion decision
+        run: make paired-promotion-verify
 
       - name: Enforce critical-ledger coverage
         shell: bash
@@ -188,6 +247,7 @@ jobs:
                   "bandit",
                   "hash_locked_dependency_audit",
                   "pytest",
+                  "postgres_shared_control_integration",
                   "critical_coverage",
                   "distribution_build",
                   "clean_wheel_install",
@@ -252,3 +312,22 @@ jobs:
             dist/validation-manifest.json
           if-no-files-found: error
           retention-days: 30
+
+  frozen-benchmark:
+    name: Frozen market benchmark
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Set up exact benchmark Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.11.9"
+
+      - name: Reproduce frozen functional evidence
+        run: |
+          make benchmark-reproduce
+          make dataset-verify
+          make paired-reproduce

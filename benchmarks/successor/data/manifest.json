@@ -1,0 +1,20 @@
+{
+  "descriptor_sha256": "dc09ff2d70bfe21f5e4082b40e47196a96f55a85de98ca8b00e8090b9ad56c14",
+  "history_events": {
+    "development": 64028,
+    "sealed_final": 68377,
+    "training": 69624
+  },
+  "runtime_sha256": {
+    "development": "d848b5dd0e9f7a6e51b2481fb6ea354dbcca5a8d5c15128601a829df04af71b5",
+    "sealed_final": "cd2d989d61162e1d63a55acd6b810c99c0e61bdacfe48f90e6dd0db68630efed",
+    "training": "6ec37c0605e7152ed2d99eb28d189ca3dfabb9e426ec0445bce0aeb3a8a421b2"
+  },
+  "schema_version": "1",
+  "scorer_oracle_sha256": "360feccc62fea611829cc30c918108f859a9a7db8f61e5fe3a110642cf3729a0",
+  "split_counts": {
+    "development": 120,
+    "sealed_final": 120,
+    "training": 120
+  }
+}

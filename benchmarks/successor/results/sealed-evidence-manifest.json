@@ -1,0 +1,17 @@
+{
+  "capture_boundary": {
+    "capture_sha256": "895878449c32061dae80e559c45e05875a033f1266d4c5fe313b7c7d6ca74472",
+    "published_before_scoring": true,
+    "scorer_oracles_loaded_by_capture": false
+  },
+  "files": {
+    "../analysis/SEALED_REPORT.md": "a1dd396f9b58ba39fb5036fa33de9df05539597a128f2a9eee3a0d1619557158",
+    "../analysis/sealed.json": "f04a9cd74e88fcf75dbd4354a9ea4a8e1acb5d684a42992ac51e204d6bd22555",
+    "../promotion/CANARY_DECISION.md": "f2f8d1bf013ff00e3ce6a6558674b25b0b32e9180026da4096e9d2acc4604c2e",
+    "../promotion/decision.json": "ae78585427fc14878bbbb04d4e08bb69a8862212414df5c0606f86199679fbdc",
+    "../sealed-run-metadata.json": "cbee6292550ca3d6ff1d9fa6ea08f91bbcab47b982f8ba78b5459cdc02014f7d",
+    "gemini-sealed-scored.json": "d32b02bbbf9b965ae16f1ea0621556e2266bf64020982b2920ee9de598da9650"
+  },
+  "schema_version": "1",
+  "status": "sealed_scored"
+}

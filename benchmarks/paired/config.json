@@ -1,0 +1,22 @@
+{
+  "arms": [
+    "no_memory",
+    "rolling_summary",
+    "agent_context_engine"
+  ],
+  "latency_limit_ms": 20000,
+  "memory_context_token_ceiling": 512,
+  "minimum_inter_call_ms": 4100,
+  "model": "gemini-3.5-flash-lite",
+  "model_seed": 731,
+  "max_output_tokens": 128,
+  "ordering_seed": "agent-memory-paired-v1",
+  "provider": "google-gemini-api",
+  "retry_attempts": 1,
+  "schema_version": "1",
+  "system_prompt": "system.txt",
+  "task_prompt": "task.txt",
+  "temperature": 0.0,
+  "toolset_id": "no-tools-v1",
+  "tools": []
+}

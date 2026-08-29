@@ -56,6 +56,58 @@ Framework state should retain identifiers such as `task_id`, `decision_id`, `eve
 14. Run a global audit at meaningful task or deployment boundaries.
 ```
 
+## Implemented policy-enforced tool boundary
+
+`PolicyEnforcedToolAdapter` combines the implemented memory tools with host-registered external
+actions. Namespace, actor, branch state, and the current authorization snapshot come from trusted
+harness callbacks; they are never accepted in model arguments. Authorization is resolved again for
+every action call, and the mandatory audit sink records the decision before the handler runs. If
+that decision record cannot be stored, execution stops.
+
+```python
+from agent_context_engine import (
+    ActionTool,
+    BranchState,
+    PolicyEnforcedToolAdapter,
+)
+
+
+def deploy(arguments, context):
+    # Use context.operation_id for downstream idempotency. A downstream service may
+    # also compare context.authorization_revision before committing the action.
+    return deployment_client.deploy(
+        region=arguments["region"],
+        idempotency_key=context.operation_id,
+    )
+
+
+tools = PolicyEnforcedToolAdapter(
+    memory,
+    actor_id=authenticated_actor_id,
+    actions=(
+        ActionTool(
+            name="deploy",
+            description="Deploy the selected build.",
+            parameters={
+                "type": "object",
+                "properties": {"region": {"type": "string"}},
+                "required": ["region"],
+                "additionalProperties": False,
+            },
+            handler=deploy,
+        ),
+    ),
+    authorization_resolver=load_current_authorization,
+    branch_state_resolver=lambda: BranchState.SUCCEEDED,
+    audit_sink=durable_action_audit.append,
+)
+```
+
+Handlers receive an `ActionExecutionContext` containing the trusted scope, actor, branch state,
+authorization revision, action name, and operation ID. They must use the operation ID for
+idempotency because a side effect can finish even if recording its post-execution audit result
+subsequently fails. Retrieved memory is evidence only and is not an authorization source.
+
 ## Framework-neutral Python pattern
 
 The following documents the earlier, broader reference-package surface. Those classes are not present in the clean-room ledger package, so treat this example as an integration contract until the audited source release is imported and verified or equivalent components are implemented independently.
@@ -147,6 +199,51 @@ engine.record_context_outcome(
 ## Tool adapter rule
 
 Never let the model choose the source authority. The tool adapter must create the canonical event after execution.
+
+## Production memory persistence
+
+Use `PostgresMemoryEngine` when canonical memory must be shared by multiple hosts. PostgreSQL is the
+durable ledger; the SQLite projection is local, disposable, and rebuilt from verified events.
+
+```python
+from agent_context_engine import PostgresMemoryEngine
+
+memory = PostgresMemoryEngine(
+    os.environ["ACE_POSTGRES_DSN"],
+    "/var/lib/agent-context/projection.sqlite3",
+    append_context=trusted_append_context,
+    initialize_schema=False,
+)
+```
+
+Apply `migrations/postgres/0001_agent_context.sql` before deployment using a migration owner. The
+runtime role should not own the tables, should not have `DELETE`, and should not have `UPDATE` on
+`agent_context_ledger_events` or `agent_context_active_epochs`. Each host needs a distinct writable
+projection path. Set `ACE_TEST_POSTGRES_DSN` in CI to execute sharing, concurrent append, recovery,
+tenant-isolation, and tamper-detection integration tests.
+
+## Canary control backend
+
+Use `CanaryKillSwitch` only for a single-process development host. `SQLiteCanaryKillSwitch` proves
+multi-process behavior when every instance shares one durable filesystem. For a multi-host
+deployment, install `agent-context-engine[postgres]` and use one restricted, highly available
+PostgreSQL database:
+
+```python
+from agent_context_engine import PostgresCanaryKillSwitch
+
+kill_switch = PostgresCanaryKillSwitch(
+    "postgresql://ace_control@database.internal/agent_context",
+    scope="release-0.4.0-alpha.1",
+    initialize_schema=False,
+)
+```
+
+The switch is one-way and first-writer-wins for a release scope. Never put credentials in source,
+logs, or telemetry. `CanaryController` checks the backend on every admission and rejects canary
+traffic with `CONTROL_PLANE_FAILURE` if the backend cannot be read. Export redacted
+`CanaryTelemetryEvent` records to the deployment's metrics and alert pipeline; telemetry failure
+also stops the canary.
 
 Bad:
 
@@ -280,5 +377,14 @@ Keep synchronous projection limited to critical explicit state such as user cons
 12. Enable automatic low-risk skill activation only after independently verified repeated success; use stricter statistical and approval gates for high-risk skills.
 13. Enable bounded adaptive routing only after enough clean feedback exists, with separate training and evaluation tasks.
 14. Add relational graph projections only for measured multi-hop failures.
+
+`CanaryController` implements the default-off, deterministic allocation and admission boundary.
+It stops immediately on any observed hard-invariant failure and, after 20 paired outcomes, stops
+when task-success deficit exceeds three points, cost per successful task exceeds 1.10x baseline,
+or p95 latency exceeds 1.15x baseline.
+Its bundled `CanaryKillSwitch` is process-local reference behavior. A live multi-instance deployment
+must provide a host-distributed switch with the same interface, check it on every admission, and
+prove propagation and rollback in the readiness evidence; the local reference alone is not a
+production-wide kill mechanism.
 
 Do not run framework-native memory, a second vector memory, and this context engine simultaneously during a controlled comparison. Duplicate memory systems waste tokens and make outcome attribution impossible.

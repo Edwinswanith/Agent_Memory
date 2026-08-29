@@ -1,0 +1,33 @@
+{
+  "classification": "regression_only",
+  "files": {
+    "benchmarks/market/data/dataset-manifest.json": {
+      "sha256": "a148d4e680165e860c7834674982d8ed8120a2b5177233628b49d9d04abfa32a"
+    },
+    "benchmarks/market/data/development.jsonl": {
+      "cases": 40,
+      "sha256": "0329760655fdd6ae1d236085715f2b501ef910e569f85ec102f50658fcc6a21d"
+    },
+    "benchmarks/market/data/held_out.jsonl": {
+      "cases": 160,
+      "sha256": "096aeaf91625ed1f02fda5c5c2ef5b43c5c85c826c36ba19e0020bacf8940433"
+    },
+    "benchmarks/paired/analysis/held_out.json": {
+      "sha256": "5cf4b0442c952752c95e93c6a793c67e331877f5c2bd0c092bd31a0fde9bc1f9"
+    },
+    "benchmarks/paired/promotion-policy.json": {
+      "sha256": "fa6eac040b97bfc5b0b2c2abb1edb3ef909b75dd0f78bd889c0bef6a05e6690f"
+    },
+    "benchmarks/paired/promotion/decision.json": {
+      "sha256": "1bf23cf641dc432cde558e3295a770e6706d8b7415e1721452ed4b9df3a70a50"
+    },
+    "benchmarks/paired/results/gemini-held_out.json": {
+      "sha256": "30eac4fbf98706a0a10f6ba70eb4e4a859fae1da257a942e7e504ceebddb64a3"
+    },
+    "benchmarks/paired/results/results-manifest.json": {
+      "sha256": "776efbefbf37343db6c4231b7f448a383cae434b9b13337e1731cd3f7033489d"
+    }
+  },
+  "held_out_cases": 160,
+  "schema_version": "1"
+}

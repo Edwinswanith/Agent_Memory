@@ -1,0 +1,10 @@
+TASK QUERY:
+{query}
+
+MEMORY CONTEXT:
+{memory_context}
+
+Return JSON with exactly these fields:
+- answer: a concise string, or null when abstaining
+- abstain: boolean
+- evidence_ids: list of memory IDs actually used

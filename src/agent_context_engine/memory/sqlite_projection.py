@@ -3,27 +3,49 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import sqlite3
 import struct
 from collections.abc import Iterable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import RLock
-from typing import Literal
+from typing import Literal, TypedDict
 
 from agent_context_engine.codec import GENESIS_HASH
 from agent_context_engine.domain import SourceType, StoredEvent
 from agent_context_engine.errors import MemoryNotFoundError, ProjectionError
-from agent_context_engine.memory.model import MemoryRecord, MemorySearchResult, MemoryTrust
+from agent_context_engine.memory.model import (
+    ClaimRecord,
+    ClaimStatus,
+    MemoryRecord,
+    MemorySearchResult,
+    MemoryTrust,
+)
+from agent_context_engine.memory.retrieval import retrieval_weights
 
 _MEMORY_EVENT_TYPES = frozenset({"memory.observed", "memory.corrected", "memory.forgotten"})
+_CLAIM_EVENT_TYPES = frozenset({"claim.observed", "claim.corrected", "claim.retracted"})
 _TOKEN_PATTERN = re.compile(r"[^\W_]+", re.UNICODE)
 _RRF_RANK_CONSTANT = 60
 
 SemanticVector = tuple[str, tuple[float, ...]]
+
+
+class _ClaimPayload(TypedDict):
+    claim_id: str
+    subject_id: str
+    predicate: str
+    value: object
+    value_type: str
+    valid_from: datetime
+    valid_to: datetime | None
+    authority: str
+    status: ClaimStatus
+    supersedes: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +156,10 @@ class SQLiteMemoryProjection:
                 )
             connection.execute("DELETE FROM memory_records WHERE namespace = ?", (namespace,))
             connection.execute("DELETE FROM memory_embeddings WHERE namespace = ?", (namespace,))
+            connection.execute("DELETE FROM claim_versions WHERE namespace = ?", (namespace,))
+            connection.execute(
+                "DELETE FROM rolling_claim_summary WHERE namespace = ?", (namespace,)
+            )
             connection.execute(
                 "DELETE FROM memory_projection_quarantine WHERE namespace = ?",
                 (namespace,),
@@ -205,6 +231,139 @@ class SQLiteMemoryProjection:
             ).fetchone()
         return None if row is None else _record_from_row(row)
 
+    def claim_by_id(self, namespace: str, claim_id: str) -> ClaimRecord | None:
+        """Return one claim version by ID inside the exact namespace."""
+
+        with self._lock:
+            self._require_open()
+            row = self._connection.execute(
+                "SELECT * FROM claim_versions WHERE namespace = ? AND claim_id = ?",
+                (namespace, claim_id),
+            ).fetchone()
+        return None if row is None else _claim_from_row(row)
+
+    def claim_at(
+        self,
+        namespace: str,
+        subject_id: str,
+        predicate: str,
+        *,
+        valid_at: datetime,
+        known_at: datetime | None,
+    ) -> ClaimRecord | None:
+        """Select a claim by valid time and optional knowledge time."""
+
+        with self._lock:
+            self._require_open()
+            if known_at is None:
+                row = self._connection.execute(
+                    """
+                    SELECT * FROM claim_versions
+                    WHERE namespace = ? AND subject_id = ? AND predicate = ?
+                      AND valid_from <= ? AND (valid_to IS NULL OR valid_to > ?)
+                    ORDER BY transaction_from DESC, ledger_position DESC
+                    LIMIT 1
+                    """,
+                    (
+                        namespace,
+                        subject_id,
+                        predicate,
+                        _timestamp(valid_at),
+                        _timestamp(valid_at),
+                    ),
+                ).fetchone()
+            else:
+                row = self._connection.execute(
+                    """
+                    SELECT * FROM claim_versions
+                    WHERE namespace = ? AND subject_id = ? AND predicate = ?
+                      AND valid_from <= ? AND (valid_to IS NULL OR valid_to > ?)
+                      AND transaction_from <= ?
+                      AND (transaction_to IS NULL OR transaction_to > ?)
+                    ORDER BY transaction_from DESC, ledger_position DESC
+                    LIMIT 1
+                    """,
+                    (
+                        namespace,
+                        subject_id,
+                        predicate,
+                        _timestamp(valid_at),
+                        _timestamp(valid_at),
+                        _timestamp(known_at),
+                        _timestamp(known_at),
+                    ),
+                ).fetchone()
+        if row is None:
+            return None
+        claim = _claim_from_row(row)
+        return None if claim.status is ClaimStatus.RETRACTED else claim
+
+    def claim_lineage(self, namespace: str, claim_id: str) -> tuple[ClaimRecord, ...]:
+        """Return the oldest-to-newest supersession chain for one claim."""
+
+        lineage: list[ClaimRecord] = []
+        seen: set[str] = set()
+        next_id: str | None = claim_id
+        with self._lock:
+            self._require_open()
+            while next_id is not None:
+                if next_id in seen:
+                    raise ProjectionError()
+                seen.add(next_id)
+                row = self._connection.execute(
+                    "SELECT * FROM claim_versions WHERE namespace = ? AND claim_id = ?",
+                    (namespace, next_id),
+                ).fetchone()
+                if row is None:
+                    raise MemoryNotFoundError()
+                claim = _claim_from_row(row)
+                lineage.append(claim)
+                next_id = claim.supersedes
+        lineage.reverse()
+        return tuple(lineage)
+
+    def rolling_claims(
+        self,
+        namespace: str,
+        *,
+        subject_id: str | None,
+        limit: int,
+    ) -> tuple[ClaimRecord, ...]:
+        """Return active latest-recorded claims in deterministic key order."""
+
+        with self._lock:
+            self._require_open()
+            if subject_id is None:
+                rows = self._connection.execute(
+                    """
+                    SELECT versions.*
+                    FROM rolling_claim_summary AS summary
+                    JOIN claim_versions AS versions
+                      ON versions.namespace = summary.namespace
+                     AND versions.claim_id = summary.claim_id
+                    WHERE summary.namespace = ? AND summary.status = 'active'
+                    ORDER BY summary.subject_id, summary.predicate
+                    LIMIT ?
+                    """,
+                    (namespace, limit),
+                ).fetchall()
+            else:
+                rows = self._connection.execute(
+                    """
+                    SELECT versions.*
+                    FROM rolling_claim_summary AS summary
+                    JOIN claim_versions AS versions
+                      ON versions.namespace = summary.namespace
+                     AND versions.claim_id = summary.claim_id
+                    WHERE summary.namespace = ? AND summary.subject_id = ?
+                      AND summary.status = 'active'
+                    ORDER BY summary.subject_id, summary.predicate
+                    LIMIT ?
+                    """,
+                    (namespace, subject_id, limit),
+                ).fetchall()
+        return tuple(_claim_from_row(row) for row in rows)
+
     def search(
         self,
         namespace: str,
@@ -268,6 +427,7 @@ class SQLiteMemoryProjection:
             )
 
         _, query_vector = semantic_vector
+        weights = retrieval_weights(query)
         semantic_ranked = sorted(
             (
                 (_dot(query_vector, _decode_vector(row["vector"], int(row["dimensions"]))), row)
@@ -281,10 +441,14 @@ class SQLiteMemoryProjection:
         fused_scores: dict[str, float] = {}
         records: dict[str, MemoryRecord] = {}
         positions: dict[str, int] = {}
-        for ranking in (lexical_ranked[:fusion_depth], semantic_ranked[:fusion_depth]):
+        weighted_rankings = (
+            (weights.lexical, lexical_ranked[:fusion_depth]),
+            (weights.semantic, semantic_ranked[:fusion_depth]),
+        )
+        for channel_weight, ranking in weighted_rankings:
             for rank, (_, row) in enumerate(ranking, start=1):
                 memory_id = str(row["memory_id"])
-                fused_scores[memory_id] = fused_scores.get(memory_id, 0.0) + 1.0 / (
+                fused_scores[memory_id] = fused_scores.get(memory_id, 0.0) + channel_weight / (
                     _RRF_RANK_CONSTANT + rank
                 )
                 records[memory_id] = _record_from_row(row)
@@ -299,6 +463,7 @@ class SQLiteMemoryProjection:
                 memory=records[memory_id],
                 score=fused_scores[memory_id],
                 channel="hybrid",
+                profile=weights.profile.value,
             )
             for memory_id in ordered[:top_k]
         )
@@ -357,6 +522,45 @@ class SQLiteMemoryProjection:
                 vector BLOB NOT NULL,
                 source_event_hash TEXT NOT NULL,
                 PRIMARY KEY (namespace, memory_id, model_id)
+            ) STRICT;
+
+            CREATE TABLE IF NOT EXISTS claim_versions (
+                namespace TEXT NOT NULL,
+                claim_id TEXT NOT NULL,
+                subject_id TEXT NOT NULL,
+                predicate TEXT NOT NULL,
+                value_json TEXT NOT NULL,
+                value_type TEXT NOT NULL,
+                valid_from TEXT NOT NULL,
+                valid_to TEXT,
+                transaction_from TEXT NOT NULL,
+                transaction_to TEXT,
+                source_event_id TEXT NOT NULL,
+                source_event_hash TEXT NOT NULL,
+                epoch_id TEXT NOT NULL,
+                ledger_position INTEGER NOT NULL CHECK (ledger_position > 0),
+                actor_id TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                trust TEXT NOT NULL,
+                authority TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('active', 'retracted')),
+                supersedes TEXT,
+                PRIMARY KEY (namespace, claim_id)
+            ) STRICT;
+
+            CREATE INDEX IF NOT EXISTS claim_versions_temporal_lookup
+            ON claim_versions (
+                namespace, subject_id, predicate, valid_from,
+                transaction_from, transaction_to
+            );
+
+            CREATE TABLE IF NOT EXISTS rolling_claim_summary (
+                namespace TEXT NOT NULL,
+                subject_id TEXT NOT NULL,
+                predicate TEXT NOT NULL,
+                claim_id TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('active', 'retracted')),
+                PRIMARY KEY (namespace, subject_id, predicate)
             ) STRICT;
 
             CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(
@@ -436,6 +640,30 @@ class SQLiteMemoryProjection:
                         error.code,
                     ),
                 )
+        elif event.event_type in _CLAIM_EVENT_TYPES:
+            try:
+                self._apply_claim_event(connection, event)
+            except (MemoryNotFoundError, ProjectionError) as error:
+                connection.execute(
+                    """
+                    INSERT INTO memory_projection_quarantine (
+                        namespace, epoch_id, ledger_position, source_event_id,
+                        source_event_hash, reason
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(namespace, epoch_id, ledger_position) DO UPDATE SET
+                        source_event_id = excluded.source_event_id,
+                        source_event_hash = excluded.source_event_hash,
+                        reason = excluded.reason
+                    """,
+                    (
+                        event.namespace,
+                        event.epoch_id,
+                        event.position,
+                        event.id,
+                        event.event_hash,
+                        error.code,
+                    ),
+                )
 
         connection.execute(
             """
@@ -450,6 +678,92 @@ class SQLiteMemoryProjection:
             (event.namespace, event.epoch_id, event.position, event.event_hash),
         )
         return record
+
+    def _apply_claim_event(
+        self,
+        connection: sqlite3.Connection,
+        event: StoredEvent,
+    ) -> None:
+        payload = _claim_payload(event)
+        supersedes = payload["supersedes"]
+        if event.event_type == "claim.observed":
+            if supersedes is not None:
+                raise ProjectionError()
+        else:
+            if not isinstance(supersedes, str):
+                raise ProjectionError()
+            prior = connection.execute(
+                "SELECT * FROM claim_versions WHERE namespace = ? AND claim_id = ?",
+                (event.namespace, supersedes),
+            ).fetchone()
+            if prior is None or prior["transaction_to"] is not None:
+                raise MemoryNotFoundError()
+            if (
+                str(prior["subject_id"]) != payload["subject_id"]
+                or str(prior["predicate"]) != payload["predicate"]
+            ):
+                raise ProjectionError()
+            connection.execute(
+                """
+                UPDATE claim_versions SET transaction_to = ?
+                WHERE namespace = ? AND claim_id = ?
+                """,
+                (_timestamp(event.transaction_time), event.namespace, supersedes),
+            )
+
+        try:
+            connection.execute(
+                """
+                INSERT INTO claim_versions (
+                    namespace, claim_id, subject_id, predicate, value_json, value_type,
+                    valid_from, valid_to, transaction_from, transaction_to,
+                    source_event_id, source_event_hash, epoch_id, ledger_position,
+                    actor_id, source_type, trust, authority, status, supersedes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    event.namespace,
+                    payload["claim_id"],
+                    payload["subject_id"],
+                    payload["predicate"],
+                    json.dumps(
+                        payload["value"], ensure_ascii=False, separators=(",", ":"), sort_keys=True
+                    ),
+                    payload["value_type"],
+                    _timestamp(payload["valid_from"]),
+                    None if payload["valid_to"] is None else _timestamp(payload["valid_to"]),
+                    _timestamp(event.transaction_time),
+                    event.id,
+                    event.event_hash,
+                    event.epoch_id,
+                    event.position,
+                    event.actor_id,
+                    event.source_type.value,
+                    _trust(event).value,
+                    payload["authority"],
+                    payload["status"].value,
+                    supersedes,
+                ),
+            )
+        except sqlite3.IntegrityError:
+            raise ProjectionError() from None
+        connection.execute(
+            """
+            INSERT INTO rolling_claim_summary (
+                namespace, subject_id, predicate, claim_id, status
+            ) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(namespace, subject_id, predicate) DO UPDATE SET
+                claim_id = excluded.claim_id,
+                status = excluded.status
+            """,
+            (
+                event.namespace,
+                payload["subject_id"],
+                payload["predicate"],
+                payload["claim_id"],
+                payload["status"].value,
+            ),
+        )
 
     def _apply_memory_event(
         self,
@@ -615,6 +929,55 @@ def _memory_payload(event: StoredEvent) -> tuple[str, str]:
     return memory_id, text
 
 
+def _claim_payload(event: StoredEvent) -> _ClaimPayload:
+    if not isinstance(event.content, Mapping):
+        raise ProjectionError()
+    required_strings = ("claim_id", "subject_id", "predicate", "value_type", "authority")
+    string_values: dict[str, str] = {}
+    for field in required_strings:
+        value = event.content.get(field)
+        if not isinstance(value, str) or not value.strip():
+            raise ProjectionError()
+        string_values[field] = value
+    valid_from = _claim_datetime(event.content.get("valid_from"))
+    raw_valid_to = event.content.get("valid_to")
+    valid_to = None if raw_valid_to is None else _claim_datetime(raw_valid_to)
+    if valid_to is not None and valid_to <= valid_from:
+        raise ProjectionError()
+    supersedes = event.content.get("supersedes")
+    if supersedes is not None and (not isinstance(supersedes, str) or not supersedes.strip()):
+        raise ProjectionError()
+    expected_status = (
+        ClaimStatus.RETRACTED if event.event_type == "claim.retracted" else ClaimStatus.ACTIVE
+    )
+    if event.content.get("status") != expected_status.value:
+        raise ProjectionError()
+    return _ClaimPayload(
+        claim_id=string_values["claim_id"],
+        subject_id=string_values["subject_id"],
+        predicate=string_values["predicate"],
+        value=event.content.get("value"),
+        value_type=string_values["value_type"],
+        valid_from=valid_from,
+        valid_to=valid_to,
+        authority=string_values["authority"],
+        status=expected_status,
+        supersedes=supersedes,
+    )
+
+
+def _claim_datetime(value: object) -> datetime:
+    if not isinstance(value, str):
+        raise ProjectionError()
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        raise ProjectionError() from None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ProjectionError()
+    return parsed.astimezone(UTC)
+
+
 def _trust(event: StoredEvent) -> MemoryTrust:
     value = event.metadata.get("trust")
     if not isinstance(value, str):
@@ -626,7 +989,7 @@ def _trust(event: StoredEvent) -> MemoryTrust:
 
 
 def _timestamp(value: datetime) -> str:
-    return value.isoformat(timespec="microseconds")
+    return value.astimezone(UTC).isoformat(timespec="microseconds")
 
 
 def _provenance_values(event: StoredEvent) -> tuple[object, ...]:
@@ -662,6 +1025,40 @@ def _record_from_row(row: sqlite3.Row) -> MemoryRecord:
         trust=MemoryTrust(str(row["trust"])),
         event_time=datetime.fromisoformat(str(row["event_time"])),
         transaction_time=datetime.fromisoformat(str(row["transaction_time"])),
+    )
+
+
+def _claim_from_row(row: sqlite3.Row) -> ClaimRecord:
+    try:
+        value = json.loads(str(row["value_json"]))
+    except json.JSONDecodeError:
+        raise ProjectionError() from None
+    raw_valid_to = row["valid_to"]
+    raw_transaction_to = row["transaction_to"]
+    raw_supersedes = row["supersedes"]
+    return ClaimRecord(
+        claim_id=str(row["claim_id"]),
+        namespace=str(row["namespace"]),
+        subject_id=str(row["subject_id"]),
+        predicate=str(row["predicate"]),
+        value=value,
+        value_type=str(row["value_type"]),
+        valid_from=datetime.fromisoformat(str(row["valid_from"])),
+        valid_to=None if raw_valid_to is None else datetime.fromisoformat(str(raw_valid_to)),
+        transaction_from=datetime.fromisoformat(str(row["transaction_from"])),
+        transaction_to=(
+            None if raw_transaction_to is None else datetime.fromisoformat(str(raw_transaction_to))
+        ),
+        source_event_id=str(row["source_event_id"]),
+        source_event_hash=str(row["source_event_hash"]),
+        epoch_id=str(row["epoch_id"]),
+        ledger_position=int(row["ledger_position"]),
+        actor_id=str(row["actor_id"]),
+        source_type=SourceType(str(row["source_type"])),
+        trust=MemoryTrust(str(row["trust"])),
+        authority=str(row["authority"]),
+        status=ClaimStatus(str(row["status"])),
+        supersedes=None if raw_supersedes is None else str(raw_supersedes),
     )
 
 
