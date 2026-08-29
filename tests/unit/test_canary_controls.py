@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import replace
 
@@ -14,6 +15,7 @@ from agent_context_engine.operations import (
     CanaryRequest,
     CanaryTelemetryEvent,
     InMemoryCanaryTelemetry,
+    JsonlCanaryTelemetry,
     PostgresCanaryKillSwitch,
     SQLiteCanaryKillSwitch,
 )
@@ -123,6 +125,31 @@ def test_canary_admission_is_low_risk_allowlisted_and_deterministic() -> None:
         ).reason
         == "TASK_NOT_ALLOWLISTED"
     )
+
+
+def test_jsonl_telemetry_exports_only_redacted_fixed_schema(tmp_path) -> None:
+    output = tmp_path / "canary-events.jsonl"
+    telemetry = JsonlCanaryTelemetry(output)
+    telemetry.emit(
+        CanaryTelemetryEvent(
+            event_type="ADMISSION",
+            request_id="customer@example.com:request-001",
+            reason="ALLOCATED",
+            allocated=True,
+            bucket=42,
+        )
+    )
+
+    payload = json.loads(output.read_text(encoding="utf-8"))
+
+    assert payload == {
+        "allocated": True,
+        "bucket": 42,
+        "event_type": "ADMISSION",
+        "reason": "ALLOCATED",
+        "schema_version": "1",
+    }
+    assert "customer@example.com" not in output.read_text(encoding="utf-8")
 
 
 def test_hard_invariant_observation_activates_instant_kill_switch() -> None:

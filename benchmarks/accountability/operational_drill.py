@@ -16,7 +16,7 @@ from agent_context_engine.operations import (
     CanaryReadiness,
     CanaryRequest,
     CanaryTelemetryEvent,
-    InMemoryCanaryTelemetry,
+    JsonlCanaryTelemetry,
     SQLiteCanaryKillSwitch,
 )
 
@@ -73,7 +73,8 @@ def run_operational_drill(work_directory: Path) -> dict[str, Any]:
     switch_path = work_directory / "canary-control.sqlite3"
     first_switch = SQLiteCanaryKillSwitch(switch_path, scope="candidate-0.4.0a1")
     second_switch = SQLiteCanaryKillSwitch(switch_path, scope="candidate-0.4.0a1")
-    telemetry = InMemoryCanaryTelemetry()
+    telemetry_path = work_directory / "canary-telemetry.jsonl"
+    telemetry = JsonlCanaryTelemetry(telemetry_path)
     first = CanaryController(
         _config(), readiness=_readiness(), kill_switch=first_switch, telemetry=telemetry
     )
@@ -99,7 +100,9 @@ def run_operational_drill(work_directory: Path) -> dict[str, Any]:
     telemetry_failure = telemetry_failure_controller.admit(
         CanaryRequest("telemetry-failure", "tenant-drill", "support_lookup", "low")
     )
-    events = telemetry.events
+    exported_events = [
+        json.loads(line) for line in telemetry_path.read_text(encoding="utf-8").splitlines()
+    ]
     checks = {
         "allowlist_rejection": allowlist_rejection,
         "hard_invariant_activates_switch": first_switch.active,
@@ -108,8 +111,13 @@ def run_operational_drill(work_directory: Path) -> dict[str, Any]:
             not post_stop.allocated and post_stop.reason == "KILL_SWITCH_ACTIVE"
         ),
         "redacted_telemetry_emitted": (
-            any(event.event_type == "KILL_SWITCH_ACTIVATED" for event in events)
-            and "tenant-drill" not in repr(events)
+            any(event["event_type"] == "KILL_SWITCH_ACTIVATED" for event in exported_events)
+            and "tenant-drill" not in repr(exported_events)
+        ),
+        "durable_redacted_schema_emitted": all(
+            set(event) == {"schema_version", "event_type", "reason", "allocated", "bucket"}
+            and event["schema_version"] == "1"
+            for event in exported_events
         ),
         "telemetry_failure_stops_canary": (
             not telemetry_failure.allocated
@@ -125,7 +133,7 @@ def run_operational_drill(work_directory: Path) -> dict[str, Any]:
         "kill_reason": second_switch.reason,
         "passed": all(checks.values()),
         "schema_version": "1",
-        "telemetry_event_types": [event.event_type for event in events],
+        "telemetry_event_types": [event["event_type"] for event in exported_events],
     }
 
 

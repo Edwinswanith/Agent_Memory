@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import json
 import math
+import os
 import sqlite3
 import threading
 from contextlib import closing
@@ -180,6 +182,39 @@ class InMemoryCanaryTelemetry:
             raise ValueError("canary telemetry event is invalid")
         with self._lock:
             self._events.append(event)
+
+
+class JsonlCanaryTelemetry:
+    """Durable, fixed-schema canary telemetry that never exports request identity.
+
+    The host may forward this JSONL stream to its dashboard and alerting system.  A write
+    failure is deliberately surfaced to :class:`CanaryController`, which disables canary
+    allocation rather than continuing without an auditable control trail.
+    """
+
+    def __init__(self, path: Path) -> None:
+        if not isinstance(path, Path) or not path.name:
+            raise ValueError("canary telemetry path is invalid")
+        self._path = path
+        self._lock = threading.Lock()
+
+    def emit(self, event: CanaryTelemetryEvent) -> None:
+        if not isinstance(event, CanaryTelemetryEvent):
+            raise ValueError("canary telemetry event is invalid")
+        payload = {
+            "schema_version": "1",
+            "event_type": event.event_type,
+            "reason": event.reason,
+            "allocated": event.allocated,
+            "bucket": event.bucket,
+        }
+        encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        with self._lock:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            with self._path.open("a", encoding="utf-8") as output:
+                output.write(encoded + "\n")
+                output.flush()
+                os.fsync(output.fileno())
 
 
 @dataclass(frozen=True, slots=True)

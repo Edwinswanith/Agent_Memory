@@ -11,6 +11,7 @@ Two controller instances used a shared SQLite file. A hard invariant activated t
 | other instance observes switch | PASS |
 | post stop admission returns to baseline | PASS |
 | redacted telemetry emitted | PASS |
+| durable redacted schema emitted | PASS |
 | telemetry failure stops canary | PASS |
 
 This verifies the package contract and multi-instance behavior on one filesystem. It does not prove multi-host propagation, managed-service availability, dashboards, alert delivery, an on-call response, or production rollback timing. Those deployment gates remain fail-closed.

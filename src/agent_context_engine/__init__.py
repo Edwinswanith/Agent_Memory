@@ -89,6 +89,7 @@ from agent_context_engine.operations import (
     CanaryTelemetry,
     CanaryTelemetryEvent,
     InMemoryCanaryTelemetry,
+    JsonlCanaryTelemetry,
     PostgresCanaryKillSwitch,
     SQLiteCanaryKillSwitch,
 )
@@ -145,6 +146,7 @@ __all__ = (
     "InMemoryCanaryTelemetry",
     "IntegrityLocation",
     "IntegrityReason",
+    "JsonlCanaryTelemetry",
     "LedgerError",
     "LedgerIntegrityError",
     "LedgerUnavailableError",

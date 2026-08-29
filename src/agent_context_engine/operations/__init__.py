@@ -12,6 +12,7 @@ from agent_context_engine.operations.canary import (
     CanaryTelemetry,
     CanaryTelemetryEvent,
     InMemoryCanaryTelemetry,
+    JsonlCanaryTelemetry,
     PostgresCanaryKillSwitch,
     SQLiteCanaryKillSwitch,
 )
@@ -28,6 +29,7 @@ __all__ = [
     "CanaryTelemetry",
     "CanaryTelemetryEvent",
     "InMemoryCanaryTelemetry",
+    "JsonlCanaryTelemetry",
     "PostgresCanaryKillSwitch",
     "SQLiteCanaryKillSwitch",
 ]

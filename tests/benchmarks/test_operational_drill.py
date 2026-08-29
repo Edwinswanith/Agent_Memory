@@ -27,6 +27,7 @@ def test_operational_drill_proves_reference_propagation_and_rollback(tmp_path: P
         "other_instance_observes_switch": True,
         "post_stop_admission_returns_to_baseline": True,
         "redacted_telemetry_emitted": True,
+        "durable_redacted_schema_emitted": True,
         "telemetry_failure_stops_canary": True,
     }
     assert result["kill_reason"] == "HARD_INVARIANT_FAILURE"

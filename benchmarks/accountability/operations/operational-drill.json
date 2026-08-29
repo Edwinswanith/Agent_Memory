@@ -1,6 +1,7 @@
 {
   "checks": {
     "allowlist_rejection": true,
+    "durable_redacted_schema_emitted": true,
     "hard_invariant_activates_switch": true,
     "other_instance_observes_switch": true,
     "post_stop_admission_returns_to_baseline": true,

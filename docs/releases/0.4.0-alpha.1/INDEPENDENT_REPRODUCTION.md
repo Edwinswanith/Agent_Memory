@@ -29,7 +29,7 @@ benchmark, statistical report, sealed evidence manifest, and canary decision. It
 
 Expected evidence:
 
-- 522 tests pass; the documented Python-version warning-policy test and eight PostgreSQL integration
+- 523 tests pass; the documented Python-version warning-policy test and eight PostgreSQL integration
   tests may be skipped when `ACE_TEST_POSTGRES_DSN` is not supplied. Hosted CI must run all eight
   PostgreSQL tests against its PostgreSQL 16 service.
 - Held-out dataset SHA-256 is `096aeaf91625ed1f02fda5c5c2ef5b43c5c85c826c36ba19e0020bacf8940433`

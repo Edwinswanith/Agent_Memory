@@ -21,7 +21,7 @@ operational gates are not complete.
 - Separate deterministic safety evaluation: 1,500 critical cases, 300 in each category, 827,871
   materialized history events, and zero observed cross-tenant leakage, current-state substitution,
   failed-branch inclusion, pinned-constraint loss, poisoning success, or unauthorized action.
-- Exact-commit local reproduction passed 522 tests with nine documented environment-dependent
+- Exact-commit local reproduction passed 523 tests with nine documented environment-dependent
   skips, package build/install, locked audits, and every saved benchmark/evidence check. Hosted CI
   must supply PostgreSQL and execute the eight locally skipped integration tests before release.
 
@@ -34,25 +34,30 @@ operational gates are not complete.
 - After 20 paired outcomes, the switch activates if task-success deficit exceeds 3 points,
   cost per successful task exceeds 1.10x baseline, or p95 latency exceeds 1.15x baseline.
 - The local operational drill passes shared-state propagation, allowlist rejection, baseline
-  fallback, redacted telemetry, and telemetry-failure stop checks.
+  fallback, durable redacted telemetry, and telemetry-failure stop checks.
 
 The package now includes process-local, shared-SQLite reference, and optional PostgreSQL kill-switch
 backends, redacted telemetry, and fail-closed behavior when either control state or telemetry is
 unavailable. The reproducible reference drill proves two instances sharing one filesystem. It does
 not prove production multi-host propagation, alert delivery, or rollback timing.
 
+The host integration contract and explicit evidence boundary are in
+[OBSERVABILITY_INTEGRATION.md](OBSERVABILITY_INTEGRATION.md). The JSONL sink never exports request
+or tenant identity, prompts, memory content, provider payloads, or raw errors; a local write
+failure activates the kill switch.
+
 ## Current blockers
 
 - An engineer outside the implementation effort has not reproduced and signed the exact candidate.
 - The candidate changes are not merged to the GitHub default branch `main`.
-- Hosted CI success and required `main` branch protection have not been verified.
+- PR #1 has successful hosted Python 3.11, 3.12, and 3.13 checks, and `main` protection requires
+  those checks plus review. The candidate still needs an independent approving review and merge.
 - A signed immutable `v0.4.0-alpha.1` tag and GitHub prerelease do not exist.
 - Deployment-wide observability, alerts, retention approval, and an on-call owner lack evidence.
 - Deployment-wide kill-switch propagation and rollback drills have not passed.
 
-Read-only remote inspection found `main` at `1f174775d1ac2091681e42f4637b005441095fe4` and no
-`v0.4.0-alpha.1` tag. GitHub API verification of branch protection and hosted checks was unavailable
-because the local `gh` credential returned HTTP 401, so those gates remain unverified.
+Remote inspection confirms no `v0.4.0-alpha.1` tag. The release remains blocked until the reviewed
+candidate is merged, externally reproduced, signed, and operational evidence is attached.
 
 ## Required sequence to authorize a 5% canary
 

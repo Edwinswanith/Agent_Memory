@@ -62,7 +62,7 @@ def _bundle(evidence_dir: Path) -> Path:
         "observed_result": {
             "documented_skips": 9,
             "final_decision_before_attestation": "NO_GO",
-            "passing_tests": 522,
+            "passing_tests": 523,
             "sealed_cases": 120,
             "sealed_runs": 360,
             "successor_evidence_decision": "GO",
